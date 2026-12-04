@@ -103,6 +103,17 @@ class ElectronRecorder extends Recorder {
     this.recWC.on("page-favicon-updated", (event, favicons) => {
       // @ts-expect-error - TS2339 - Property 'favicons' does not exist on type 'ElectronRecorder'.
       this.favicons = favicons;
+      if (
+        this.running &&
+        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'ElectronRecorder'.
+        this.pageInfo &&
+        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'ElectronRecorder'.
+        !this.pageInfo.favIconUrl &&
+        favicons?.length
+      ) {
+        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'ElectronRecorder'.
+        this.pageInfo.favIconUrl = favicons[0];
+      }
       for (const icon of favicons) {
         //this.recWC.send("async-fetch", {url: icon});
         // @ts-expect-error - TS2554 - Expected 2 arguments, but got 1.
@@ -145,6 +156,8 @@ class ElectronRecorder extends Recorder {
       this.nextFrameId = null;
     }
 
+    // @ts-expect-error - TS2339 - Property 'favicons' does not exist on type 'ElectronRecorder'.
+    this.favicons = null;
     this._initNewPage(url, "");
   }
 

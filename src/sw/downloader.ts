@@ -108,6 +108,7 @@ type WARCVersion = "WARC/1.0" | "WARC/1.1";
 type DigestCache = {
   url: string;
   date: string;
+  length: number;
   payloadDigest?: string;
 };
 
@@ -524,6 +525,14 @@ class Downloader {
         const responseData: { length: number; digest?: string } = { length: 0 };
         yield* this.emitRecord(records[0], digestRecordAndCDX, responseData);
         offset += responseData.length;
+
+        // the payload digest is only known once the original has been serialized
+        if (records[0].warcType === "response") {
+          const original = this.digestsVisted[resource.digest];
+          if (original && !original.payloadDigest) {
+            original.payloadDigest = records[0].warcPayloadDigest ?? undefined;
+          }
+        }
         resource.length = responseData.length;
         if (digestRecordAndCDX && !resource.recordDigest) {
           //resource.recordDigest = this.recordDigest(records[0]);
@@ -918,7 +927,7 @@ class Downloader {
 
     let refersToUrl, refersToDate;
     let refersToDigest;
-    let storeDigest: DigestCache | null = null;
+    let originalLength: number | undefined;
 
     let method = "GET";
     let requestBody;
@@ -986,6 +995,7 @@ class Downloader {
       refersToUrl = digestOriginal.url;
       refersToDate = digestOriginal.date;
       refersToDigest = digestOriginal.payloadDigest || resource.digest;
+      originalLength = digestOriginal.length;
     } else if (resource.origURL && resource.origTS && !isResource) {
       if (!resource.digest || !digestOriginal) {
         //console.log("Skip fuzzy resource with no digest");
@@ -999,6 +1009,7 @@ class Downloader {
       refersToUrl = resource.origURL;
       refersToDate = new Date(resource.origTS).toISOString();
       refersToDigest = digestOriginal.payloadDigest || resource.digest;
+      originalLength = digestOriginal.length;
     } else {
       type = "response";
       if (!payload) {
@@ -1014,8 +1025,11 @@ class Downloader {
       }
 
       if (method === "GET") {
-        storeDigest = { url, date };
-        this.digestsVisted[resource.digest] = storeDigest;
+        this.digestsVisted[resource.digest] = {
+          url,
+          date,
+          length: payload.length,
+        };
       }
     }
 
@@ -1062,7 +1076,7 @@ class Downloader {
       );
     } else {
       // remove encoding, set content-length as encoding never preserved in browser-based capture
-      this.fixupHttpHeaders(httpHeaders, payload.length);
+      this.fixupHttpHeaders(httpHeaders, originalLength ?? payload.length);
 
       record = WARCRecord.create(
         {
@@ -1083,9 +1097,6 @@ class Downloader {
     //const buffer = await WARCSerializer.serialize(record, {gzip: this.gzip, digest: this.digestOpts});
     if (!resource.digest && record.warcPayloadDigest) {
       resource.digest = record.warcPayloadDigest;
-    }
-    if (storeDigest && record.warcPayloadDigest) {
-      storeDigest.payloadDigest = record.warcPayloadDigest;
     }
 
     this.lastPageId = pageId;

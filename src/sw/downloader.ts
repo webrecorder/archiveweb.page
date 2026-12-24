@@ -45,7 +45,7 @@ export type DBCollection = Collection & {
 
 export type DownloaderOpts = {
   coll: DBCollection;
-  format: string;
+  format: "wacz" | "warc" | "warc1.0";
   filename?: string;
   pageList?: string[];
   signer?: Signer;
@@ -108,7 +108,9 @@ type WARCVersion = "WARC/1.0" | "WARC/1.1";
 type DigestCache = {
   url: string;
   date: string;
-  payloadDigest?: string;
+  length: number;
+  // only used if using a different digest, eg. sha1 for WARC/1.0
+  altPayloadDigest?: string;
 };
 
 type DataPackageJSON = {
@@ -217,7 +219,7 @@ class Downloader {
   createdDate: string;
   modifiedDate: string | null;
 
-  format: string;
+  format: "wacz" | "warc" | "warc1.0";
   warcVersion: WARCVersion;
 
   digestOpts: {
@@ -238,7 +240,7 @@ class Downloader {
   // compressed index (idx) entries
   indexLines: string[] = [];
 
-  digestsVisted: Record<string, DigestCache> = {};
+  digestsVisited: Record<string, DigestCache> = {};
   fileHasher: IHasher | null = null;
   recordHasher: IHasher | null = null;
 
@@ -525,6 +527,14 @@ class Downloader {
         yield* this.emitRecord(records[0], digestRecordAndCDX, responseData);
         offset += responseData.length;
         resource.length = responseData.length;
+        if (this.format === "warc1.0") {
+          // needed to ensure revisit also use sha:1
+          const origDigest = this.digestsVisited[resource.digest];
+          if (origDigest) {
+            origDigest.altPayloadDigest =
+              records[0].warcPayloadDigest ?? undefined;
+          }
+        }
         if (digestRecordAndCDX && !resource.recordDigest) {
           //resource.recordDigest = this.recordDigest(records[0]);
           resource.recordDigest = responseData.digest;
@@ -950,10 +960,18 @@ class Downloader {
     const isResource = extraOpts?.resource;
 
     if (!resource.digest && resource.payload) {
-      resource.digest = await digestMessage(resource.payload, "sha-256");
+      resource.digest = await digestMessage(
+        resource.payload,
+        "sha-256",
+        "sha256",
+      );
+    } else if (resource.digest && resource.digest.startsWith("sha-")) {
+      resource.digest = "sha" + resource.digest.slice("sha-".length);
     }
 
-    const digestOriginal = this.digestsVisted[resource.digest];
+    const digestOriginal = resource.digest
+      ? this.digestsVisited[resource.digest]
+      : null;
 
     if (isResource) {
       type = "resource";
@@ -985,20 +1003,15 @@ class Downloader {
 
       refersToUrl = digestOriginal.url;
       refersToDate = digestOriginal.date;
-      refersToDigest = digestOriginal.payloadDigest || resource.digest;
-    } else if (resource.origURL && resource.origTS && !isResource) {
-      if (!resource.digest || !digestOriginal) {
-        //console.log("Skip fuzzy resource with no digest");
-        return null;
-      }
-
-      type = "revisit";
-      resource.mime = "warc/revisit";
-      payload = EMPTY;
-
-      refersToUrl = resource.origURL;
-      refersToDate = new Date(resource.origTS).toISOString();
-      refersToDigest = digestOriginal.payloadDigest || resource.digest;
+      refersToDigest = digestOriginal.altPayloadDigest || resource.digest;
+    } else if (
+      resource.origURL &&
+      resource.origTS &&
+      !isResource &&
+      (!resource.digest || !digestOriginal)
+    ) {
+      // should not write this record, perhaps a fuzzy-matching artificial entry
+      return null;
     } else {
       type = "response";
       if (!payload) {
@@ -1014,8 +1027,9 @@ class Downloader {
       }
 
       if (method === "GET") {
-        storeDigest = { url, date };
-        this.digestsVisted[resource.digest] = storeDigest;
+        const length = payload.length;
+        storeDigest = { url, date, length };
+        this.digestsVisited[resource.digest] = storeDigest;
       }
     }
 
@@ -1061,8 +1075,12 @@ class Downloader {
         getPayload(payload),
       );
     } else {
+      const payloadLength =
+        type === "revisit" && digestOriginal
+          ? digestOriginal.length
+          : payload.length;
       // remove encoding, set content-length as encoding never preserved in browser-based capture
-      this.fixupHttpHeaders(httpHeaders, payload.length);
+      this.fixupHttpHeaders(httpHeaders, payloadLength);
 
       record = WARCRecord.create(
         {
@@ -1078,14 +1096,6 @@ class Downloader {
         },
         getPayload(payload),
       );
-    }
-
-    //const buffer = await WARCSerializer.serialize(record, {gzip: this.gzip, digest: this.digestOpts});
-    if (!resource.digest && record.warcPayloadDigest) {
-      resource.digest = record.warcPayloadDigest;
-    }
-    if (storeDigest && record.warcPayloadDigest) {
-      storeDigest.payloadDigest = record.warcPayloadDigest;
     }
 
     this.lastPageId = pageId;

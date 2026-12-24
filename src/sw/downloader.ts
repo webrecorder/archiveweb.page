@@ -528,7 +528,7 @@ class Downloader {
         offset += responseData.length;
         resource.length = responseData.length;
         if (this.format === "warc1.0") {
-          // needed to ensure revisit also use sha:1
+          // needed to ensure revisit also uses sha:1
           const origDigest = this.digestsVisited[resource.digest];
           if (origDigest) {
             origDigest.altPayloadDigest =
@@ -958,13 +958,18 @@ class Downloader {
 
     const isResource = extraOpts?.resource;
 
-    if (!resource.digest && resource.payload) {
+    if (!resource.digest) {
+      // not much to be done if no digest and no payload
+      if (!resource.payload) {
+        return null;
+      }
+
       resource.digest = await digestMessage(
         resource.payload,
         "sha-256",
         "sha256",
       );
-    } else if (resource.digest && resource.digest.startsWith("sha-")) {
+    } else if (resource.digest.startsWith("sha-")) {
       resource.digest = "sha" + resource.digest.slice("sha-".length);
     }
 

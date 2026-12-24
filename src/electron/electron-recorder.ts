@@ -5,70 +5,73 @@ import { Recorder } from "../recorder";
 import path from "path";
 import fs from "fs";
 import mime from "mime-types";
-import { type WebContents } from "electron";
+import { BrowserWindow, Debugger, type WebContents } from "electron";
 
 const DEBUG = false;
 
 const PROXY_URL = "https://proxy.archiveweb.page/";
 
+type ElectronRecorderInit = {
+  recWC: WebContents;
+  appWC: WebContents;
+  collId: string;
+  staticPrefix: string;
+  recWindow: BrowserWindow;
+  popup: BrowserWindow | null;
+  autorun: boolean;
+  userAgent: string;
+};
+
 // ===========================================================================
 class ElectronRecorder extends Recorder {
   appWC: WebContents;
   recWC: WebContents;
-  collId: string;
-  favicons : string[] = [];
+  frameWC: WebContents;
+
+  recWindow: BrowserWindow;
+  debugger: Debugger;
+  popup: BrowserWindow | null;
+
+  favicons: string[] = [];
+
+  autorun: boolean;
+
+  shutdownPromise: Promise<void>;
+  private _shutdownResolve: (() => void) | null = null;
 
   constructor({
-    // @ts-expect-error - TS7031 - Binding element 'recWC' implicitly has an 'any' type.
     recWC,
-    // @ts-expect-error - TS7031 - Binding element 'appWC' implicitly has an 'any' type.
     appWC,
-    // @ts-expect-error - TS7031 - Binding element 'collId' implicitly has an 'any' type.
     collId,
-    // @ts-expect-error - TS7031 - Binding element 'staticPrefix' implicitly has an 'any' type.
     staticPrefix,
-    // @ts-expect-error - TS7031 - Binding element 'recWindow' implicitly has an 'any' type.
     recWindow,
-    // @ts-expect-error - TS7031 - Binding element 'popup' implicitly has an 'any' type.
     popup,
-    // @ts-expect-error - TS7031 - Binding element 'autorun' implicitly has an 'any' type.
     autorun,
-    // @ts-expect-error - TS7031 - Binding element 'userAgent' implicitly has an 'any' type.
     userAgent,
-  }) {
+  }: ElectronRecorderInit) {
     super();
     this.appWC = appWC;
     this.collId = collId;
-
-    // @ts-expect-error - TS2339 - Property 'popup' does not exist on type 'ElectronRecorder'.
     this.popup = popup;
 
     // @ts-expect-error - TS2339 - Property 'staticPrefix' does not exist on type 'ElectronRecorder'.
     this.staticPrefix = staticPrefix;
 
     this.recWC = recWC;
-    // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
     this.debugger = recWC.debugger;
 
-    // @ts-expect-error - TS2339 - Property 'recWindow' does not exist on type 'ElectronRecorder'.
     this.recWindow = recWindow;
-    // @ts-expect-error - TS2339 - Property 'frameWC' does not exist on type 'ElectronRecorder'.
     this.frameWC = recWindow.webContents;
 
-    // @ts-expect-error - TS2339 - Property 'flatMode' does not exist on type 'ElectronRecorder'.
     this.flatMode = true;
 
-    // @ts-expect-error - TS2339 - Property 'autorun' does not exist on type 'ElectronRecorder'.
     this.autorun = autorun;
 
-    // @ts-expect-error - TS2339 - Property 'defaultFetchOpts' does not exist on type 'ElectronRecorder'.
     this.defaultFetchOpts.headers = {
       "User-Agent": userAgent,
     };
 
-    // @ts-expect-error - TS2339 - Property 'shutdownPromise' does not exist on type 'ElectronRecorder'.
     this.shutdownPromise = new Promise(
-      // @ts-expect-error - TS2339 - Property '_shutdownResolve' does not exist on type 'ElectronRecorder'.
       (resolve) => (this._shutdownResolve = resolve),
     );
 
@@ -85,13 +88,11 @@ class ElectronRecorder extends Recorder {
       }
     });
 
-    // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
     this.debugger.on("detach", (event, reason) => {
       console.log("detached", reason);
       this._stop();
     });
 
-    // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
     this.debugger.on("message", (event, message, params, sessionId) => {
       if (DEBUG) {
         console.log(" <= ", message);
@@ -115,10 +116,10 @@ class ElectronRecorder extends Recorder {
 
   async shutdown() {
     await this.detach();
-    // @ts-expect-error - TS2339 - Property 'recWindow' does not exist on type 'ElectronRecorder'.
     this.recWindow.destroy();
-    // @ts-expect-error - TS2339 - Property '_shutdownResolve' does not exist on type 'ElectronRecorder'.
-    this._shutdownResolve();
+    if (this._shutdownResolve) {
+      this._shutdownResolve();
+    }
   }
 
   // @ts-expect-error - TS7006 - Parameter 'path' implicitly has an 'any' type.
@@ -241,7 +242,6 @@ class ElectronRecorder extends Recorder {
 
   _doDetach() {
     try {
-      // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
       this.debugger.detach();
     } catch (e) {
       console.warn(e);
@@ -251,7 +251,6 @@ class ElectronRecorder extends Recorder {
   }
 
   _doAttach() {
-    // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
     this.debugger.attach("1.3");
     // @ts-expect-error - TS2551 - Property 'started' does not exist on type 'ElectronRecorder'. Did you mean 'start'?
     this.started = this.start();
@@ -268,14 +267,10 @@ class ElectronRecorder extends Recorder {
   doUpdateStatus() {
     const stats = this.getStatusMsg();
     //console.log(stats);
-    // @ts-expect-error - TS2339 - Property 'frameWC' does not exist on type 'ElectronRecorder'.
     if (this.frameWC) {
-      // @ts-expect-error - TS2339 - Property 'frameWC' does not exist on type 'ElectronRecorder'.
       this.frameWC.send("stats", stats);
     }
-    // @ts-expect-error - TS2339 - Property 'popup' does not exist on type 'ElectronRecorder'. | TS2339 - Property 'popup' does not exist on type 'ElectronRecorder'.
     if (this.popup?.webContents) {
-      // @ts-expect-error - TS2339 - Property 'popup' does not exist on type 'ElectronRecorder'.
       this.popup.webContents.send("popup", stats);
     }
   }
@@ -312,7 +307,6 @@ class ElectronRecorder extends Recorder {
       console.log(" => ", method, params);
     }
     try {
-      // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
       const p = this.debugger.sendCommand(method, params);
       return promise ? promise : p;
     } catch (e) {
@@ -323,7 +317,6 @@ class ElectronRecorder extends Recorder {
   // @ts-expect-error - TS7006 - Parameter 'method' implicitly has an 'any' type. | TS7006 - Parameter 'params' implicitly has an 'any' type. | TS7006 - Parameter 'sessionId' implicitly has an 'any' type.
   _doSendCommandFlat(method, params, sessionId) {
     try {
-      // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
       return this.debugger.sendCommand(method, params, sessionId);
     } catch (e) {
       console.warn(e);

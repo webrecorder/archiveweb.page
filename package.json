@@ -1,7 +1,7 @@
 {
   "name": "@webrecorder/archivewebpage",
   "productName": "ArchiveWeb.page",
-  "version": "0.17.4",
+  "version": "0.17.5",
   "main": "index.js",
   "description": "Create Web Archives directly in your browser",
   "repository": {
@@ -20,16 +20,16 @@
     "btoa": "^1.2.1",
     "bulma": "^0.9.3",
     "client-zip": "^2.3.0",
-    "electron-updater": "^6.8.9",
+    "electron-updater": "^7.0.0-alpha.17",
     "hash-wasm": "^4.9.0",
     "http-status-codes": "^2.1.4",
     "idb": "^7.1.1",
-    "keyword-mark-element": "^0.1.2",
+    "keyword-mark-element": "^0.2.0",
     "node-fetch": "2.6.7",
     "p-queue": "^8.0.1",
     "pdfjs-dist": "2.2.228",
     "pretty-bytes": "^5.6.0",
-    "replaywebpage": "2.5.8",
+    "replaywebpage": "^2.6.0",
     "stream-browserify": "^3.0.0",
     "tsconfig-paths-webpack-plugin": "^4.1.0",
     "unused-filename": "^4.0.1",
@@ -46,7 +46,7 @@
     "copy-webpack-plugin": "^9.0.1",
     "css-loader": "^6.2.0",
     "electron": "^45.8.2",
-    "electron-builder": "^27.0.0-alpha.7",
+    "electron-builder": "^27.0.0-alpha.18",
     "electron-notarize": "^1.2.2",
     "eslint": "^8.28.0",
     "eslint-config-prettier": "^9.1.0",
@@ -71,7 +71,10 @@
     "webpack-extension-reloader": "^1.1.4"
   },
   "resolutions": {
-    "warcio": "^2.4.12"
+    "node-abi": "^4.43.0",
+    "bufferutil": "npm:noop2@npm:2.0.0",
+    "utf-8-validate": "npm:noop2@npm:2.0.0",
+    "replaywebpage": "portal:/Users/ilya/core/replayweb.page"
   },
   "files": [
     "src/",
@@ -101,12 +104,6 @@
     "extraMetadata": {
       "main": "dist/electron/electron.js"
     },
-    "files": [
-      "!**/node_modules/**/*",
-      "dist/electron/**/*",
-      "!dist/electron/prebuilds/**",
-      "dist/electron/prebuilds/${platform}-${arch}/*"
-    ],
     "dmg": {
       "title": "ArchiveWeb.page"
     },
@@ -126,9 +123,6 @@
       "electronLanguages": [
         "en"
       ],
-      "extraResources": [
-        "plugins-mac"
-      ],
       "sign": {
         "entitlements": "build/entitlements.mac.plist",
         "entitlementsInherit": "build/entitlements.mac.plist",
@@ -137,6 +131,11 @@
       },
       "universal": {
         "singleArchFiles": "{dist/electron/prebuilds,dist/electron/prebuilds/**}"
+      },
+      "fileOptions": {
+        "extraResources": [
+          "plugins-mac"
+        ]
       }
     },
     "linux": {
@@ -144,16 +143,18 @@
       "target": [
         "AppImage"
       ],
-      "extraResources": [
-        "plugins-linux"
-      ]
+      "fileOptions": {
+        "extraResources": [
+          "plugins-linux"
+        ]
+      }
     },
+    "allowMissingDependencies": [
+      "electron-builder-squirrel-windows"
+    ],
     "win": {
       "target": [
         "nsis"
-      ],
-      "extraResources": [
-        "plugins-win"
       ],
       "sign": {
         "type": "azure",
@@ -161,6 +162,11 @@
         "codeSigningAccountName": "webrecorder",
         "certificateProfileName": "webrecorder",
         "publisherName": "CN=Webrecorder Software LLC"
+      },
+      "fileOptions": {
+        "extraResources": [
+          "plugins-win"
+        ]
       }
     },
     "nsis": {
@@ -171,6 +177,14 @@
     "directories": {
       "buildResources": "build",
       "output": "dist/bin/"
+    },
+    "fileOptions": {
+      "files": [
+        "!**/node_modules/**/*",
+        "dist/electron/**/*",
+        "!dist/electron/prebuilds/**",
+        "dist/electron/prebuilds/${platform}-${arch}/*"
+      ]
     }
   },
   "packageManager": "yarn@4.17.1",

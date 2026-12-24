@@ -68,6 +68,10 @@ const optimization = {
 const resolve = {
   extensions: [".ts", ".js"],
   plugins: [new TsconfigPathsPlugin()],
+  alias: {
+    bufferutil: false,
+    "utf-8-validate": false,
+  },
 };
 
 // ===========================================================================

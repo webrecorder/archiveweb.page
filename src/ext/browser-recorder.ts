@@ -42,7 +42,6 @@ class BrowserRecorder extends Recorder {
     // @ts-expect-error - TS2339 - Property 'isAttached' does not exist on type 'BrowserRecorder'.
     this.isAttached = false;
 
-    // @ts-expect-error - TS2339 - Property 'flatMode' does not exist on type 'BrowserRecorder'.
     this.flatMode = IS_AGREGORE;
 
     // @ts-expect-error - TS2339 - Property 'collLoader' does not exist on type 'BrowserRecorder'.
@@ -106,7 +105,6 @@ class BrowserRecorder extends Recorder {
   setCollId(collId) {
     // @ts-expect-error - TS2339 - Property 'collId' does not exist on type 'BrowserRecorder'. | TS2339 - Property 'db' does not exist on type 'BrowserRecorder'.
     if (collId !== this.collId || !this.db) {
-      // @ts-expect-error - TS2339 - Property 'collId' does not exist on type 'BrowserRecorder'.
       this.collId = collId;
       // @ts-expect-error - TS2339 - Property 'db' does not exist on type 'BrowserRecorder'.
       this.db = null;

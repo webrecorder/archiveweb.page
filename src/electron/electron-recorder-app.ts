@@ -15,7 +15,7 @@ import { ElectronRecorder } from "./electron-recorder";
 import {
   ElectronReplayApp,
   STATIC_PREFIX,
-} from "replaywebpage/src/electron-replay-app";
+} from "replaywebpage/src/electron/replay-app";
 
 import path from "path";
 
@@ -25,18 +25,9 @@ app.commandLine.appendSwitch("disable-features", "CrossOriginOpenerPolicy");
 
 // ===========================================================================
 class ElectronRecorderApp extends ElectronReplayApp {
-  // @ts-expect-error - TS7006 - Parameter 'opts' implicitly has an 'any' type.
-  constructor(opts) {
-    super(opts);
+  userAgent = "";
+  recorders = new Map<number, ElectronRecorder>();
 
-    // @ts-expect-error - TS2339 - Property 'userAgent' does not exist on type 'ElectronRecorderApp'.
-    this.userAgent = null;
-
-    // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
-    this.recorders = new Map();
-  }
-
-  // @ts-expect-error - TS2416 - Property 'mainWindowWebPreferences' in type 'ElectronRecorderApp' is not assignable to the same property in base type 'ElectronReplayApp'.
   get mainWindowWebPreferences() {
     return {
       plugins: true,
@@ -45,6 +36,8 @@ class ElectronRecorderApp extends ElectronReplayApp {
       sandbox: false,
     };
   }
+
+  override registerProtocolHandlers() {}
 
   onAppReady() {
     const sesh = session.defaultSession;
@@ -124,27 +117,22 @@ class ElectronRecorderApp extends ElectronReplayApp {
 
     super.onAppReady();
 
-    // @ts-expect-error - TS2339 - Property 'userAgent' does not exist on type 'ElectronRecorderApp'. | TS2531 - Object is possibly 'null'.
-    this.userAgent = this.origUA.replace(/ Electron[^\s]+/, "");
-
-    // @ts-expect-error - TS2339 - Property 'userAgent' does not exist on type 'ElectronRecorderApp'.
-    app.userAgentFallback = this.userAgent;
+    if (this.origUA) {
+      this.userAgent = this.origUA.replace(/ Electron[^\s]+/, "");
+      app.userAgentFallback = this.userAgent;
+    }
   }
 
   get mainWindowUrl() {
     return "index.html";
   }
 
-  // @ts-expect-error - TS7006 - Parameter 'argv' implicitly has an 'any' type.
-  createMainWindow(argv) {
+  createMainWindow(argv: string[]) {
     const theWindow = super.createMainWindow(argv);
 
     theWindow.on("close", (event) => {
-      // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
       if (this.recorders.size) {
         event.preventDefault();
-        // @ts-expect-error - TS2339 - Property 'returnValue' does not exist on type '{ preventDefault: () => void; readonly defaultPrevented: boolean; }'.
-        event.returnValue = false;
         this.handleClose(theWindow);
         return false;
       }
@@ -153,15 +141,13 @@ class ElectronRecorderApp extends ElectronReplayApp {
     return theWindow;
   }
 
-  // @ts-expect-error - TS7006 - Parameter 'theWindow' implicitly has an 'any' type.
-  async handleClose(theWindow) {
+  async handleClose(theWindow: BrowserWindow) {
     const res = await dialog.showMessageBox(theWindow, {
       type: "question",
       buttons: ["Cancel", "Stop Archiving and Quit"],
       defaultId: 1,
       cancelId: 0,
       title: "Stop Archiving and Quit",
-      // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
       message: `There are still ${this.recorders.size} active archiving sessions. Stop all and quit?`,
     });
 
@@ -172,10 +158,8 @@ class ElectronRecorderApp extends ElectronReplayApp {
 
     const promises = [];
 
-    // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
     for (const rec of this.recorders.values()) {
       promises.push(rec.shutdownPromise);
-      //rec.detach();
       rec.recWindow.close();
     }
 
@@ -212,17 +196,12 @@ class ElectronRecorderApp extends ElectronReplayApp {
   }
 
   async initRecorder(
-    // @ts-expect-error - TS7006 - Parameter 'recWindow' implicitly has an 'any' type.
-    recWindow,
+    recWindow: BrowserWindow,
     recWebContents: WebContents,
-    // @ts-expect-error - TS7006 - Parameter 'url' implicitly has an 'any' type.
-    url,
-    // @ts-expect-error - TS7006 - Parameter 'collId' implicitly has an 'any' type.
-    collId,
-    // @ts-expect-error - TS7006 - Parameter 'startRec' implicitly has an 'any' type.
-    startRec,
-    // @ts-expect-error - TS7006 - Parameter 'autorun' implicitly has an 'any' type.
-    autorun,
+    url: string,
+    collId: string,
+    startRec: boolean,
+    autorun: boolean,
     //popupView = null,
   ) {
     const id = recWebContents.id;
@@ -235,16 +214,13 @@ class ElectronRecorderApp extends ElectronReplayApp {
       autorun,
       popup: null,
       staticPrefix: this.staticContentPath,
-      // @ts-expect-error - TS2339 - Property 'userAgent' does not exist on type 'ElectronRecorderApp'.
       userAgent: this.userAgent,
     });
 
-    // @ts-expect-error - TS7006 - Parameter 'event' implicitly has an 'any' type.
     recWindow.on("close", (event) => {
       console.log("closing...");
       event.preventDefault();
       recorder.shutdown().then(() => {
-        // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
         this.recorders.delete(id);
       });
     });
@@ -294,7 +270,6 @@ class ElectronRecorderApp extends ElectronReplayApp {
     );
 
     recWebContents.on("destroyed", () => {
-      // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
       this.recorders.delete(id);
     });
 
@@ -302,7 +277,6 @@ class ElectronRecorderApp extends ElectronReplayApp {
 
     recWebContents.navigationHistory.clear();
 
-    // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
     this.recorders.set(id, recorder);
     if (startRec) {
       await recorder.attach();

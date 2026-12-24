@@ -61,14 +61,14 @@ type FetchEntry = {
 };
 
 export type PageInfo = {
-  id: string,
-  url: string,
-  ts: number,
-  title: string,
-  text: string,
-  size: number,
-  finished: boolean,
-  favIconUrl: string,
+  id: string;
+  url: string;
+  ts: number;
+  title: string;
+  text: string;
+  size: number;
+  finished: boolean;
+  favIconUrl: string;
   mime: string;
 };
 
@@ -86,15 +86,14 @@ class Recorder {
 
   pageInfo: PageInfo;
 
+  flatMode = false;
+  collId = "";
+
+  defaultFetchOpts: RequestInit;
+
   _fetchQueue: FetchEntry[] = [];
 
   constructor() {
-    // @ts-expect-error - TS2339 - Property 'flatMode' does not exist on type 'Recorder'.
-    this.flatMode = false;
-
-    // @ts-expect-error - TS2339 - Property 'collId' does not exist on type 'Recorder'.
-    this.collId = "";
-
     // @ts-expect-error - TS2551 - Property 'pendingRequests' does not exist on type 'Recorder'. Did you mean 'pendingReqResp'?
     this.pendingRequests = {};
     // @ts-expect-error - TS2339 - Property 'numPending' does not exist on type 'Recorder'.
@@ -115,7 +114,7 @@ class Recorder {
       size: 0,
       finished: false,
       favIconUrl: "",
-      mime: ""
+      mime: "",
     };
 
     // @ts-expect-error - TS2339 - Property 'firstPageStarted' does not exist on type 'Recorder'.
@@ -182,7 +181,6 @@ class Recorder {
     // @ts-expect-error - TS2339 - Property 'autorun' does not exist on type 'Recorder'.
     this.autorun = false;
 
-    // @ts-expect-error - TS2339 - Property 'defaultFetchOpts' does not exist on type 'Recorder'.
     this.defaultFetchOpts = {
       redirect: "manual",
     };
@@ -460,7 +458,6 @@ class Recorder {
       pageTs: this.pageInfo.ts,
       // @ts-expect-error - TS2339 - Property 'failureMsg' does not exist on type 'Recorder'.
       failureMsg: this.failureMsg,
-      // @ts-expect-error - TS2339 - Property 'collId' does not exist on type 'Recorder'.
       collId: this.collId,
       // @ts-expect-error - TS2339 - Property 'stopping' does not exist on type 'Recorder'.
       stopping: this.stopping,
@@ -637,7 +634,6 @@ class Recorder {
         {
           autoAttach: true,
           waitForDebuggerOnStart: true,
-          // @ts-expect-error - TS2339 - Property 'flatMode' does not exist on type 'Recorder'.
           flatten: this.flatMode,
         },
         sessions,
@@ -766,7 +762,6 @@ class Recorder {
                 params.sessionId,
             );
 
-            // @ts-expect-error - TS2339 - Property 'flatMode' does not exist on type 'Recorder'.
             const params2 = this.flatMode
               ? { sessionId: params.sessionId }
               : { targetId: params.targetInfo.targetId };
@@ -1953,7 +1948,6 @@ class Recorder {
       // @ts-expect-error - TS2339 - Property '_fetchPending' does not exist on type 'Recorder'.
       this._fetchPending.set(fetchId, pending);
 
-      // @ts-expect-error - TS2339 - Property 'defaultFetchOpts' does not exist on type 'Recorder'.
       const opts = { ...this.defaultFetchOpts };
 
       if (request.headers) {
@@ -1972,7 +1966,6 @@ class Recorder {
         console.warn(
           `async fetch error ${resp.status}, retrying without headers`,
         );
-        // @ts-expect-error - TS2339 - Property 'defaultFetchOpts' does not exist on type 'Recorder'.
         resp = await fetch(request.url, this.defaultFetchOpts);
         if (resp.status >= 400) {
           console.warn(
@@ -2169,7 +2162,6 @@ class Recorder {
   send(method, params = null, sessions = []) {
     let promise = null;
 
-    // @ts-expect-error - TS2339 - Property 'flatMode' does not exist on type 'Recorder'.
     if (this.flatMode && sessions.length) {
       // @ts-expect-error - TS2339 - Property '_doSendCommandFlat' does not exist on type 'Recorder'.
       return this._doSendCommandFlat(

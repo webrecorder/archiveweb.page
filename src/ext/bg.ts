@@ -150,7 +150,6 @@ chrome.tabs.onCreated.addListener((tab) => {
     (!tab.pendingUrl || isValidUrl(tab.pendingUrl)) &&
     self.recorders[tab.openerTabId]?.running
   ) {
-    // @ts-expect-error - TS2339 - Property 'collId' does not exist on type 'BrowserRecorder'.
     collId = self.recorders[tab.openerTabId].collId;
 
     start = true;

@@ -279,7 +279,8 @@ class Downloader {
 
     this.uuidNamespace = uuidNamespace || DEFAULT_UUID_NAMESPACE;
 
-    this.createdDateDt = new Date(coll.config.ctime!);
+    //this.createdDateDt = new Date(coll.config.ctime!);
+    this.createdDateDt = new Date();
     this.createdDate = this.createdDateDt.toISOString();
     this.modifiedDate = coll.config.metadata!.mtime
       ? new Date(coll.config.metadata!.mtime).toISOString()
@@ -741,7 +742,7 @@ class Downloader {
 
     if (this.signer) {
       try {
-        data.signedData = await this.signer.sign(hash, this.createdDate);
+        data.signedData = await this.signer.sign(hash, this.createdDateDt);
 
         this.signer.close();
         this.signer = null;

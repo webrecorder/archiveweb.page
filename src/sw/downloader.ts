@@ -927,7 +927,6 @@ class Downloader {
     let type: "response" | "request" | "resource" | "revisit";
 
     let refersToUrl, refersToDate;
-    let refersToDigest;
     let storeDigest: DigestCache | null = null;
 
     let method = "GET";
@@ -973,6 +972,8 @@ class Downloader {
       ? this.digestsVisited[resource.digest]
       : null;
 
+    let payloadDigest;
+
     if (isResource) {
       type = "resource";
       delete extraOpts?.resource;
@@ -985,6 +986,9 @@ class Downloader {
 
       if (!payload) {
         return null;
+      }
+      if (this.format !== "warc1.0") {
+        payloadDigest = resource.digest;
       }
     } else if (resource.digest && digestOriginal) {
       // if exact resource in a row, and same page, then just skip instead of writing revisit
@@ -1003,7 +1007,7 @@ class Downloader {
 
       refersToUrl = digestOriginal.url;
       refersToDate = digestOriginal.date;
-      refersToDigest = digestOriginal.altPayloadDigest || resource.digest;
+      payloadDigest = digestOriginal.altPayloadDigest || resource.digest;
     } else if (
       resource.origURL &&
       resource.origTS &&
@@ -1030,6 +1034,9 @@ class Downloader {
         const length = payload.length;
         storeDigest = { url, date, length };
         this.digestsVisited[resource.digest] = storeDigest;
+      }
+      if (this.format !== "warc1.0") {
+        payloadDigest = resource.digest;
       }
     }
 
@@ -1059,8 +1066,8 @@ class Downloader {
       warcHeaders["WARC-JSON-Metadata"] = JSON.stringify(extraOpts);
     }
 
-    if (refersToDigest) {
-      warcHeaders["WARC-Payload-Digest"] = refersToDigest;
+    if (payloadDigest) {
+      warcHeaders["WARC-Payload-Digest"] = payloadDigest;
     }
 
     let record: WARCRecord;

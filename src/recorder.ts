@@ -60,6 +60,18 @@ type FetchEntry = {
   redirectOnly?: boolean;
 };
 
+export type PageInfo = {
+  id: string,
+  url: string,
+  ts: number,
+  title: string,
+  text: string,
+  size: number,
+  finished: boolean,
+  favIconUrl: string,
+  mime: string;
+};
+
 // ===========================================================================
 class Recorder {
   archiveStorage = false;
@@ -71,6 +83,8 @@ class Recorder {
   disablePerf = false;
 
   running = false;
+
+  pageInfo: PageInfo;
 
   _fetchQueue: FetchEntry[] = [];
 
@@ -91,8 +105,19 @@ class Recorder {
 
     // @ts-expect-error - TS2339 - Property 'frameId' does not exist on type 'Recorder'.
     this.frameId = null;
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
-    this.pageInfo = { size: 0 };
+
+    this.pageInfo = {
+      id: "",
+      url: "",
+      ts: 0,
+      title: "",
+      text: "",
+      size: 0,
+      finished: false,
+      favIconUrl: "",
+      mime: ""
+    };
+
     // @ts-expect-error - TS2339 - Property 'firstPageStarted' does not exist on type 'Recorder'.
     this.firstPageStarted = false;
 
@@ -285,7 +310,6 @@ class Recorder {
     // @ts-expect-error - TS2339 - Property 'numPending' does not exist on type 'Recorder'.
     this.numPending = 0;
 
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     await this.commitPage(this.pageInfo, domSnapshot, true);
 
     // @ts-expect-error - TS2339 - Property '_cleaningUp' does not exist on type 'Recorder'.
@@ -432,9 +456,7 @@ class Recorder {
       numPages: this.numPages,
       // @ts-expect-error - TS2339 - Property 'numPending' does not exist on type 'Recorder'.
       numPending: this.numPending,
-      // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
       pageUrl: this.pageInfo.url,
-      // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
       pageTs: this.pageInfo.ts,
       // @ts-expect-error - TS2339 - Property 'failureMsg' does not exist on type 'Recorder'.
       failureMsg: this.failureMsg,
@@ -899,13 +921,11 @@ class Recorder {
 
   // @ts-expect-error - TS7006 - Parameter 'url' implicitly has an 'any' type. | TS7006 - Parameter 'sessions' implicitly has an 'any' type.
   handleWindowOpen(url, sessions) {
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     const headers = new Headers({ Referer: this.pageInfo.url });
     this.doAsyncFetch({ url, headers, redirectOnly: true }, sessions);
   }
 
   isPagePDF() {
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     return this.pageInfo.mime === "application/pdf";
   }
 
@@ -933,7 +953,6 @@ class Recorder {
       if (res.result) {
         const { type, value } = res.result;
         if (type === "string") {
-          // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
           this.pageInfo.text = value;
           success = true;
         }
@@ -1050,7 +1069,6 @@ class Recorder {
   }
 
   async getFullText(finishing = false) {
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'. | TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     if (!this.pageInfo?.url) {
       return null;
     }
@@ -1087,7 +1105,6 @@ class Recorder {
       domSnapshot = await this.getFullText(true);
     }
 
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     const currPage = this.pageInfo;
 
     try {
@@ -1135,7 +1152,6 @@ class Recorder {
   // @ts-expect-error - TS7006 - Parameter 'data' implicitly has an 'any' type. | TS7006 - Parameter 'pageInfo' implicitly has an 'any' type.
   async commitResource(data, pageInfo) {
     const payloadSize = data.payload.length;
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     pageInfo = pageInfo || this.pageInfo;
     pageInfo.size += payloadSize;
 
@@ -1242,7 +1258,6 @@ class Recorder {
 
   // @ts-expect-error - TS7006 - Parameter 'url' implicitly has an 'any' type. | TS7006 - Parameter 'mime' implicitly has an 'any' type.
   _initNewPage(url, mime) {
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     this.pageInfo = {
       id: this.newPageId(),
       url,
@@ -1280,9 +1295,7 @@ class Recorder {
 
   // @ts-expect-error - TS7006 - Parameter 'favIconUrl' implicitly has an 'any' type. | TS7006 - Parameter 'sessions' implicitly has an 'any' type.
   loadFavIcon(favIconUrl, sessions) {
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'. | TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     if (favIconUrl && this.pageInfo && this.pageInfo.favIconUrl != favIconUrl) {
-      // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
       this.pageInfo.favIconUrl = favIconUrl;
 
       this.doAsyncFetch({ url: favIconUrl }, sessions);
@@ -1293,7 +1306,6 @@ class Recorder {
   async updatePage(sessions) {
     //console.log("updatePage", this.pageInfo);
 
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     if (!this.pageInfo) {
       console.warn("no page info!");
     }
@@ -1311,10 +1323,8 @@ class Recorder {
     // @ts-expect-error - TS2339 - Property 'historyMap' does not exist on type 'Recorder'.
     this.historyMap[id] = result.entries[id].url;
 
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     this.pageInfo.title = result.entries[id].title || result.entries[id].url;
 
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     const pageInfo = this.pageInfo;
 
     if (this.archiveScreenshots) {
@@ -1335,7 +1345,6 @@ class Recorder {
       this.loadFavIcon(favIcon, sessions);
     }
 
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     await this.commitPage(this.pageInfo, domSnapshot, false);
 
     this.updateStatus();
@@ -1343,7 +1352,6 @@ class Recorder {
     await this.loaded();
 
     // don't mark as ready if page changed
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     if (pageInfo === this.pageInfo) {
       // @ts-expect-error - TS2339 - Property 'behaviorState' does not exist on type 'Recorder'.
       this.behaviorState = BEHAVIOR_READY_START;
@@ -1622,7 +1630,6 @@ class Recorder {
     try {
       const data = reqresp.toDBRecord(
         reqresp.payload,
-        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
         this.pageInfo,
         this.archiveCookies,
       );
@@ -1630,28 +1637,22 @@ class Recorder {
       // top-level URL is a non-GET request
       if (
         data?.requestUrl &&
-        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
         data.requestUrl === this.pageInfo.url &&
         !sessions.length
       ) {
-        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
         this.pageInfo.url = data.url;
       }
 
       // top-level page resource
-      // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
       if (data && !sessions.length && reqresp.url === this.pageInfo.url) {
-        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
         this.pageInfo.ts = reqresp.ts;
 
         if (
           data.mime === "application/pdf" &&
           reqresp.payload &&
-          // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
           this.pageInfo
         ) {
           // ensure set for electron
-          // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
           this.pageInfo.mime = "application/pdf";
           // @ts-expect-error - TS2339 - Property 'pdfLoadURL' does not exist on type 'Recorder'.
           this.pdfLoadURL = reqresp.url;
@@ -1793,7 +1794,6 @@ class Recorder {
       }
 
       reqresp.fillResponseRedirect(params);
-      // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
       data = reqresp.toDBRecord(null, this.pageInfo, this.archiveCookies);
     }
 
@@ -1839,7 +1839,6 @@ class Recorder {
 
   // @ts-expect-error - TS7006 - Parameter 'params' implicitly has an 'any' type. | TS7006 - Parameter 'sessions' implicitly has an 'any' type.
   parseMediaEventsAdded(params, sessions) {
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     if (!this.pageInfo.id) {
       return;
     }
@@ -1908,7 +1907,6 @@ class Recorder {
       return;
     }
 
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     request.pageInfo = this.pageInfo;
     request.sessions = sessions;
 
@@ -2014,7 +2012,6 @@ class Recorder {
         await this.commitResource(data, request.pageInfo);
         console.log(`Done Async Load (${resp.status}) ${request.url}`);
 
-        // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
         if (this.pageInfo !== request.pageInfo) {
           // @ts-expect-error - TS2554 - Expected 3 arguments, but got 1.
           await this.commitPage(request.pageInfo);
@@ -2129,7 +2126,6 @@ class Recorder {
   flushPending() {
     // @ts-expect-error - TS2551 - Property 'pendingRequests' does not exist on type 'Recorder'. Did you mean 'pendingReqResp'?
     const oldPendingReqs = this.pendingRequests;
-    // @ts-expect-error - TS2339 - Property 'pageInfo' does not exist on type 'Recorder'.
     const pageInfo = this.pageInfo;
     // @ts-expect-error - TS2551 - Property 'pendingRequests' does not exist on type 'Recorder'. Did you mean 'pendingReqResp'?
     this.pendingRequests = {};

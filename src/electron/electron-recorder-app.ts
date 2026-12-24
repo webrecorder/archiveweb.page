@@ -8,6 +8,7 @@ import {
   dialog,
   type HandlerDetails,
   type WindowOpenHandlerResponse,
+  type WebContents,
 } from "electron";
 import { ElectronRecorder } from "./electron-recorder";
 
@@ -213,8 +214,7 @@ class ElectronRecorderApp extends ElectronReplayApp {
   async initRecorder(
     // @ts-expect-error - TS7006 - Parameter 'recWindow' implicitly has an 'any' type.
     recWindow,
-    // @ts-expect-error - TS7006 - Parameter 'recWebContents' implicitly has an 'any' type.
-    recWebContents,
+    recWebContents: WebContents,
     // @ts-expect-error - TS7006 - Parameter 'url' implicitly has an 'any' type.
     url,
     // @ts-expect-error - TS7006 - Parameter 'collId' implicitly has an 'any' type.
@@ -229,8 +229,7 @@ class ElectronRecorderApp extends ElectronReplayApp {
 
     const recorder = new ElectronRecorder({
       recWC: recWebContents,
-      // @ts-expect-error - TS2531 - Object is possibly 'null'.
-      appWC: this.mainWindow.webContents,
+      appWC: this.mainWindow!.webContents,
       recWindow,
       collId,
       autorun,
@@ -301,7 +300,7 @@ class ElectronRecorderApp extends ElectronReplayApp {
 
     //await recWebContents.loadURL("about:blank");
 
-    recWebContents.clearHistory();
+    recWebContents.navigationHistory.clear();
 
     // @ts-expect-error - TS2339 - Property 'recorders' does not exist on type 'ElectronRecorderApp'.
     this.recorders.set(id, recorder);

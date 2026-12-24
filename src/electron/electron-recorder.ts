@@ -5,6 +5,7 @@ import { Recorder } from "../recorder";
 import path from "path";
 import fs from "fs";
 import mime from "mime-types";
+import { type WebContents } from "electron";
 
 const DEBUG = false;
 
@@ -12,6 +13,11 @@ const PROXY_URL = "https://proxy.archiveweb.page/";
 
 // ===========================================================================
 class ElectronRecorder extends Recorder {
+  appWC: WebContents;
+  recWC: WebContents;
+  collId: string;
+  favicons : string[] = [];
+
   constructor({
     // @ts-expect-error - TS7031 - Binding element 'recWC' implicitly has an 'any' type.
     recWC,
@@ -31,9 +37,7 @@ class ElectronRecorder extends Recorder {
     userAgent,
   }) {
     super();
-    // @ts-expect-error - TS2339 - Property 'appWC' does not exist on type 'ElectronRecorder'.
     this.appWC = appWC;
-    // @ts-expect-error - TS2339 - Property 'collId' does not exist on type 'ElectronRecorder'.
     this.collId = collId;
 
     // @ts-expect-error - TS2339 - Property 'popup' does not exist on type 'ElectronRecorder'.
@@ -42,7 +46,6 @@ class ElectronRecorder extends Recorder {
     // @ts-expect-error - TS2339 - Property 'staticPrefix' does not exist on type 'ElectronRecorder'.
     this.staticPrefix = staticPrefix;
 
-    // @ts-expect-error - TS2339 - Property 'recWC' does not exist on type 'ElectronRecorder'.
     this.recWC = recWC;
     // @ts-expect-error - TS2339 - Property 'debugger' does not exist on type 'ElectronRecorder'.
     this.debugger = recWC.debugger;
@@ -69,12 +72,10 @@ class ElectronRecorder extends Recorder {
       (resolve) => (this._shutdownResolve = resolve),
     );
 
-    // @ts-expect-error - TS2339 - Property 'recWC' does not exist on type 'ElectronRecorder'.
     this.recWC.on("did-navigate", (event, url) => {
       this.didNavigateInitPage(url);
     });
 
-    // @ts-expect-error - TS2339 - Property 'appWC' does not exist on type 'ElectronRecorder'.
     this.appWC.on("ipc-message", (event, channel, size) => {
       if (channel === "inc-size") {
         // @ts-expect-error - TS2339 - Property 'sizeNew' does not exist on type 'ElectronRecorder'.
@@ -99,14 +100,15 @@ class ElectronRecorder extends Recorder {
       this.processMessage(message, params, sessions);
     });
 
-    // @ts-expect-error - TS2339 - Property 'recWC' does not exist on type 'ElectronRecorder'.
     this.recWC.on("page-favicon-updated", (event, favicons) => {
-      // @ts-expect-error - TS2339 - Property 'favicons' does not exist on type 'ElectronRecorder'.
-      this.favicons = favicons;
+      this.favicons = favicons || [];
+
       for (const icon of favicons) {
-        //this.recWC.send("async-fetch", {url: icon});
-        // @ts-expect-error - TS2554 - Expected 2 arguments, but got 1.
-        this.doAsyncFetch({ url: icon });
+        this.doAsyncFetch({ url: icon }, null);
+      }
+
+      if (favicons.length && !this.pageInfo.favIconUrl) {
+        this.pageInfo.favIconUrl = favicons[0];
       }
     });
   }
@@ -145,6 +147,7 @@ class ElectronRecorder extends Recorder {
       this.nextFrameId = null;
     }
 
+    this.favicons = [];
     this._initNewPage(url, "");
   }
 
@@ -278,7 +281,6 @@ class ElectronRecorder extends Recorder {
   }
 
   getFavIcon() {
-    // @ts-expect-error - TS2339 - Property 'favicons' does not exist on type 'ElectronRecorder'. | TS2339 - Property 'favicons' does not exist on type 'ElectronRecorder'. | TS2339 - Property 'favicons' does not exist on type 'ElectronRecorder'.
     return this.favicons?.length ? this.favicons[0] : null;
   }
 
@@ -291,19 +293,16 @@ class ElectronRecorder extends Recorder {
     //console.log("res", data.url);
 
     // size updated asynchronously via 'inc-size' event
-    // @ts-expect-error - TS2339 - Property 'appWC' does not exist on type 'ElectronRecorder'. | TS2339 - Property 'collId' does not exist on type 'ElectronRecorder'.
     this.appWC.send("add-resource", data, this.collId);
     return 0;
   }
 
   _doAddPage() {
-    // @ts-expect-error - TS2339 - Property 'appWC' does not exist on type 'ElectronRecorder'. | TS2339 - Property 'pageInfo' does not exist on type 'ElectronRecorder'. | TS2339 - Property 'collId' does not exist on type 'ElectronRecorder'.
     this.appWC.send("add-page", this.pageInfo, this.collId);
   }
 
   // @ts-expect-error - TS7006 - Parameter 'totalSize' implicitly has an 'any' type. | TS7006 - Parameter 'writtenSize' implicitly has an 'any' type.
   _doIncSizes(totalSize, writtenSize) {
-    // @ts-expect-error - TS2339 - Property 'appWC' does not exist on type 'ElectronRecorder'. | TS2339 - Property 'collId' does not exist on type 'ElectronRecorder'.
     this.appWC.send("inc-sizes", totalSize, writtenSize, this.collId);
   }
 

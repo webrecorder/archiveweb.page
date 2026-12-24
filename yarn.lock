@@ -3204,7 +3204,7 @@ __metadata:
     "@types/uuid": "npm:^10.0.0"
     "@typescript-eslint/eslint-plugin": "npm:^6.15.0"
     "@typescript-eslint/parser": "npm:^6.15.0"
-    "@webrecorder/wabac": "npm:^2.28.1"
+    "@webrecorder/wabac": "npm:^2.29.0"
     auto-js-ipfs: "npm:^2.3.0"
     browsertrix-behaviors: "npm:^0.16.0"
     btoa: "npm:^1.2.1"
@@ -3212,7 +3212,7 @@ __metadata:
     client-zip: "npm:^2.3.0"
     copy-webpack-plugin: "npm:^9.0.1"
     css-loader: "npm:^6.2.0"
-    electron: "npm:^43.4.0"
+    electron: "npm:^45.8.2"
     electron-builder: "npm:^27.0.0-alpha.7"
     electron-notarize: "npm:^1.2.2"
     electron-updater: "npm:^6.8.9"
@@ -3233,7 +3233,7 @@ __metadata:
     prettier: "npm:^3.1.1"
     pretty-bytes: "npm:^5.6.0"
     raw-loader: "npm:^4.0.2"
-    replaywebpage: "npm:^2.5.6"
+    replaywebpage: "npm:2.5.8"
     sass: "npm:^1.77.6"
     sass-loader: "npm:^12.1.0"
     stream-browserify: "npm:^3.0.0"
@@ -3254,26 +3254,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@webrecorder/wabac@npm:^2.28.1":
-  version: 2.28.1
-  resolution: "@webrecorder/wabac@npm:2.28.1"
+"@webrecorder/wabac@npm:^2.28.3, @webrecorder/wabac@npm:^2.29.0":
+  version: 2.29.0
+  resolution: "@webrecorder/wabac@npm:2.29.0"
   dependencies:
     "@peculiar/asn1-ecc": "npm:^2.3.4"
     "@peculiar/asn1-schema": "npm:^2.3.3"
     "@peculiar/x509": "npm:^1.9.2"
     "@types/js-levenshtein": "npm:^1.1.3"
-    "@webrecorder/wombat": "npm:^3.11.4"
-    acorn: "npm:^8.15.0"
+    "@webrecorder/wombat": "npm:^3.11.6"
     auto-js-ipfs: "npm:^2.3.0"
     base64-js: "npm:^1.5.1"
     brotli: "npm:^1.3.3"
     buffer: "npm:^6.0.3"
-    fast-xml-parser: "npm:^5.12.0"
+    fast-xml-parser: "npm:^5.12.1"
     hash-wasm: "npm:^4.9.0"
     http-status-codes: "npm:^2.1.4"
     idb: "npm:^7.1.1"
     js-levenshtein: "npm:^1.1.6"
-    js-yaml: "npm:^4.3.2"
+    js-yaml: "npm:^4.3.3"
+    meriyah: "npm:^7.4.7"
     mime: "npm:^4.1.0"
     pako: "npm:^1.0.11"
     parse5-html-rewriting-stream: "npm:^7.0.0"
@@ -3282,16 +3282,16 @@ __metadata:
     process: "npm:^0.11.10"
     stream-browserify: "npm:^3.0.0"
     warcio: "npm:^2.4.12"
-  checksum: 10c0/4c991381a61981db672da7c3fd8e399b27857f1be423a1dba16ff928a0396dcd633e1d5ed1e649d80e273041a30913c908f82ae75e8c578387c1d3bdd4829447
+  checksum: 10c0/431d7a564669e6c8b701dbe36727a961a6b72cfe80f3303b54fc96a6481d569bb9d7e23ed9ea635e563810d59f5258877a85f696b502057971a33642b79c2210
   languageName: node
   linkType: hard
 
-"@webrecorder/wombat@npm:^3.11.4":
-  version: 3.11.4
-  resolution: "@webrecorder/wombat@npm:3.11.4"
+"@webrecorder/wombat@npm:^3.11.6":
+  version: 3.11.6
+  resolution: "@webrecorder/wombat@npm:3.11.6"
   dependencies:
     warcio: "npm:^2.4.12"
-  checksum: 10c0/b6203ce75a7a32334253c40f20844339316acecb220f275af044fb6bb4a374f1752a866c8952bb64673a1386033b072833860230c5cdbd1d374545ed19bd20bf
+  checksum: 10c0/b01911ab93c22fe46d5a6659e59de18fcf111c813c36ac6dd618dc6f0a4aecfcc3d21ad8f5ff0a69b7d215fffff457ef2a12910117605dd5a8778be09df3059d
   languageName: node
   linkType: hard
 
@@ -5224,9 +5224,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron@npm:^43.4.0":
-  version: 43.4.0
-  resolution: "electron@npm:43.4.0"
+"electron@npm:^45.8.2":
+  version: 45.8.2
+  resolution: "electron@npm:45.8.2"
   dependencies:
     "@electron-internal/extract-zip": "npm:^1.0.1"
     "@electron/get": "npm:^5.0.0"
@@ -5234,7 +5234,7 @@ __metadata:
   bin:
     electron: cli.js
     install-electron: install.js
-  checksum: 10c0/8b03553d1a5d186d4d95f80195ff634f6afd4ea9db7e09fdc67f251f93e7e2447da9a233e05281289450335ad8a01630609ffb5f3467ab38e71b65be489c9342
+  checksum: 10c0/b2611786e723c6c7a5e20fdf2d9ef5dd16dd31c764bb899d10d176254e6e88ec1ca01d0e0da2271df0d5d807eb103911320c9662fba5d28c7cd840f69cc957e4
   languageName: node
   linkType: hard
 
@@ -5981,7 +5981,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-xml-parser@npm:^5.12.0":
+"fast-xml-parser@npm:^5.12.1":
   version: 5.12.1
   resolution: "fast-xml-parser@npm:5.12.1"
   dependencies:
@@ -7417,14 +7417,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:^4.3.2":
-  version: 4.3.2
-  resolution: "js-yaml@npm:4.3.2"
+"js-yaml@npm:^4.3.3":
+  version: 4.3.3
+  resolution: "js-yaml@npm:4.3.3"
   dependencies:
     argparse: "npm:^2.0.1"
   bin:
     js-yaml: bin/js-yaml.js
-  checksum: 10c0/dedd34c2e8fef1d504687f1bc94ed0ee1311a1f78770fa2800352c6d59c635ccf555009d74e9afe529ae62199da2b1ccef30e53dc84dcd8d2d8187c22574bc97
+  checksum: 10c0/263e4a8fbb922b005e4a5bd171b5695e3fb3e1f689b9cb63cbf07a004289a37ce4dcdd3e5b2a414fbf00d29d2be5734484598dfb4c50235622d71b08b9bc0894
   languageName: node
   linkType: hard
 
@@ -7977,6 +7977,13 @@ __metadata:
   version: 1.4.1
   resolution: "merge2@npm:1.4.1"
   checksum: 10c0/254a8a4605b58f450308fc474c82ac9a094848081bf4c06778200207820e5193726dc563a0d2c16468810516a5c97d9d3ea0ca6585d23c58ccfff2403e8dbbeb
+  languageName: node
+  linkType: hard
+
+"meriyah@npm:^7.4.7":
+  version: 7.4.7
+  resolution: "meriyah@npm:7.4.7"
+  checksum: 10c0/905e2d7b983b65907c2f6416ce9429694f3ba037d0e2133f144046b510997ff189c78659ba72f7ba0465e92b9d9d05e7b00c72f9e89dc5cce495a70826d81e67
   languageName: node
   linkType: hard
 
@@ -9852,13 +9859,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"replaywebpage@npm:^2.5.6":
-  version: 2.5.6
-  resolution: "replaywebpage@npm:2.5.6"
+"replaywebpage@npm:2.5.8":
+  version: 2.5.8
+  resolution: "replaywebpage@npm:2.5.8"
   dependencies:
     "@fortawesome/fontawesome-free": "npm:^5.15.4"
     "@shoelace-style/shoelace": "npm:~2.15.1"
-    "@webrecorder/wabac": "npm:^2.28.1"
+    "@webrecorder/wabac": "npm:^2.28.3"
     bulma: "npm:^0.9.3"
     electron-log: "npm:^4.4.1"
     electron-updater: "npm:^6.8.9"
@@ -9876,7 +9883,7 @@ __metadata:
     split.js: "npm:^1.6.4"
     stream-browserify: "npm:^3.0.0"
     tsconfig-paths-webpack-plugin: "npm:^4.1.0"
-  checksum: 10c0/4adeb018566a9efcf79b6599b2a72e18e90c406ec8180dc325d05df554426c5c7a0150fc4ad04bfa92a2b4e596ce32b886af56cde972150165b185e53a673583
+  checksum: 10c0/56ee2a2746ea253bb7ed01c1ffd364a541088b607e059cb1ed18c2286441f87ebcc53072ae73a8fd4012baeab8be1a1dbef50fc250ae4586905c102acf20a287
   languageName: node
   linkType: hard
 

@@ -964,13 +964,7 @@ class Downloader {
         return null;
       }
 
-      resource.digest = await digestMessage(
-        resource.payload,
-        "sha-256",
-        "sha256",
-      );
-    } else if (resource.digest.startsWith("sha-")) {
-      resource.digest = "sha" + resource.digest.slice("sha-".length);
+      resource.digest = await digestMessage(resource.payload, "sha-256");
     }
 
     const digestOriginal = resource.digest
@@ -1072,6 +1066,9 @@ class Downloader {
     }
 
     if (payloadDigest) {
+      if (payloadDigest.startsWith("sha-")) {
+        payloadDigest = "sha" + payloadDigest.slice("sha-".length);
+      }
       warcHeaders["WARC-Payload-Digest"] = payloadDigest;
     }
 

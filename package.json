@@ -14,7 +14,7 @@
     "@fortawesome/fontawesome-free": "^5.13.0",
     "@ipld/car": "^5.3.2",
     "@ipld/unixfs": "^3.0.0",
-    "@webrecorder/wabac": "^2.29.0",
+    "@webrecorder/wabac": "^2.29.1",
     "auto-js-ipfs": "^2.3.0",
     "browsertrix-behaviors": "^0.16.0",
     "btoa": "^1.2.1",
@@ -29,7 +29,7 @@
     "p-queue": "^8.0.1",
     "pdfjs-dist": "2.2.228",
     "pretty-bytes": "^5.6.0",
-    "replaywebpage": "^2.6.0",
+    "replaywebpage": "^2.6.1",
     "stream-browserify": "^3.0.0",
     "tsconfig-paths-webpack-plugin": "^4.1.0",
     "unused-filename": "^4.0.1",
@@ -73,8 +73,7 @@
   "resolutions": {
     "node-abi": "^4.43.0",
     "bufferutil": "npm:noop2@npm:2.0.0",
-    "utf-8-validate": "npm:noop2@npm:2.0.0",
-    "replaywebpage": "portal:/Users/ilya/core/replayweb.page"
+    "utf-8-validate": "npm:noop2@npm:2.0.0"
   },
   "files": [
     "src/",

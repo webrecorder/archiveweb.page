@@ -3672,7 +3672,7 @@ __metadata:
     "@types/uuid": "npm:^10.0.0"
     "@typescript-eslint/eslint-plugin": "npm:^6.15.0"
     "@typescript-eslint/parser": "npm:^6.15.0"
-    "@webrecorder/wabac": "npm:^2.29.0"
+    "@webrecorder/wabac": "npm:^2.29.1"
     auto-js-ipfs: "npm:^2.3.0"
     browsertrix-behaviors: "npm:^0.16.0"
     btoa: "npm:^1.2.1"
@@ -3701,7 +3701,7 @@ __metadata:
     prettier: "npm:^3.1.1"
     pretty-bytes: "npm:^5.6.0"
     raw-loader: "npm:^4.0.2"
-    replaywebpage: "npm:^2.6.0"
+    replaywebpage: "npm:^2.6.1"
     sass: "npm:^1.77.6"
     sass-loader: "npm:^12.1.0"
     stream-browserify: "npm:^3.0.0"
@@ -3722,9 +3722,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@webrecorder/wabac@npm:^2.29.0":
-  version: 2.29.0
-  resolution: "@webrecorder/wabac@npm:2.29.0"
+"@webrecorder/wabac@npm:^2.29.1":
+  version: 2.29.1
+  resolution: "@webrecorder/wabac@npm:2.29.1"
   dependencies:
     "@peculiar/asn1-ecc": "npm:^2.3.4"
     "@peculiar/asn1-schema": "npm:^2.3.3"
@@ -3750,7 +3750,7 @@ __metadata:
     process: "npm:^0.11.10"
     stream-browserify: "npm:^3.0.0"
     warcio: "npm:^2.4.12"
-  checksum: 10c0/431d7a564669e6c8b701dbe36727a961a6b72cfe80f3303b54fc96a6481d569bb9d7e23ed9ea635e563810d59f5258877a85f696b502057971a33642b79c2210
+  checksum: 10c0/1747fda1377905c3d73b452c82fd4076d847ae530ca021803b10c55419301e54f25ab707091e59c0c6484b57b5fd99ac5da123b121e5113ffef767da4ee2c8bf
   languageName: node
   linkType: hard
 
@@ -11372,14 +11372,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"replaywebpage@portal:/Users/ilya/core/replayweb.page::locator=%40webrecorder%2Farchivewebpage%40workspace%3A.":
-  version: 0.0.0-use.local
-  resolution: "replaywebpage@portal:/Users/ilya/core/replayweb.page::locator=%40webrecorder%2Farchivewebpage%40workspace%3A."
+"replaywebpage@npm:^2.6.1":
+  version: 2.6.1
+  resolution: "replaywebpage@npm:2.6.1"
   dependencies:
     "@fortawesome/fontawesome-free": "npm:^5.15.4"
     "@shoelace-style/shoelace": "npm:~2.15.1"
     "@types/webtorrent": "npm:^3.0.0"
-    "@webrecorder/wabac": "npm:^2.29.0"
+    "@webrecorder/wabac": "npm:^2.29.1"
     bulma: "npm:^0.9.3"
     create-torrent: "npm:^6.1.0"
     electron-log: "npm:^4.4.1"
@@ -11400,8 +11400,9 @@ __metadata:
     split.js: "npm:^1.6.4"
     stream-browserify: "npm:^3.0.0"
     webtorrent: "npm:^3.0.21"
+  checksum: 10c0/14a3754c1188e71efc8bfac826d45707877a5e2bcb7df932333aa03795b8b065f8ab00f30312a2943146e912651f2e5a533397924ac3b9a6529404c80069618c
   languageName: node
-  linkType: soft
+  linkType: hard
 
 "request@npm:^2.88.0":
   version: 2.88.2

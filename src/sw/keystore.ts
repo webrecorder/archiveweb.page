@@ -34,6 +34,9 @@ export type DataSignature = {
   software: string;
   signature: string;
   publicKey: string;
+
+  // optional TSA keys
+  tsaUrl?: string;
   timeSignature?: string;
   timestampCert?: string;
 };
@@ -114,8 +117,6 @@ export class KeyStore {
 // must sign within 10 minutes of creation
 const STAMP_DURATION = 1000 * 60 * 10;
 
-const TSA_SERVER_URL = "http://timestamp.digicert.com";
-
 // ====================================================================
 export class Signer {
   softwareString: string;
@@ -138,6 +139,7 @@ export class Signer {
   async sign(
     string: string,
     created: Date,
+    tsaUrl: string | null,
     stampDuration = STAMP_DURATION,
   ): Promise<DataSignature> {
     let keyPair: CryptoKeyPair;
@@ -216,14 +218,18 @@ export class Signer {
     let timeSignature = undefined;
     let timestampCert = undefined;
 
-    try {
-      ({ timeSignature, timestampCert } = await this.timestampSign(
-        signature,
-        created,
-        stampDuration,
-      ));
-    } catch (e) {
-      console.error("Error creating TSA sign", e);
+    if (tsaUrl) {
+      try {
+        ({ timeSignature, timestampCert } = await this.timestampSign(
+          tsaUrl,
+          signature,
+          created,
+          stampDuration,
+        ));
+      } catch (e) {
+        console.error("Error creating TSA sign", e);
+        tsaUrl = null;
+      }
     }
 
     // matching order in authsign
@@ -234,6 +240,7 @@ export class Signer {
       software: this.softwareString,
       signature,
       publicKey: keys.public,
+      tsaUrl: tsaUrl ?? undefined,
       timeSignature,
       timestampCert,
     };
@@ -257,7 +264,12 @@ export class Signer {
     return res?.keys;
   }
 
-  private async timestampSign(text: string, created: Date, duration: number) {
+  private async timestampSign(
+    tsaUrl: string,
+    text: string,
+    created: Date,
+    duration: number,
+  ) {
     const data = new TextEncoder().encode(text);
 
     const nonce = crypto.getRandomValues(new Uint8Array(8));
@@ -270,7 +282,7 @@ export class Signer {
       certReq: true,
     });
 
-    const response = await fetch(TSA_SERVER_URL, {
+    const response = await fetch(tsaUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/timestamp-query",

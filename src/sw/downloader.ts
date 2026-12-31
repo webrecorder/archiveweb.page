@@ -20,6 +20,7 @@ import {
 } from "@webrecorder/wabac/swlib";
 import { type DataSignature, type Signer } from "./keystore";
 import { type ExtPageEntry } from "./recproxy";
+import { getLocalOption } from "../localstorage";
 
 export type SizeCallback = (size: number) => void;
 
@@ -741,8 +742,13 @@ class Downloader {
     };
 
     if (this.signer) {
+      const tsaUrl = await getLocalOption("tsaUrl");
       try {
-        data.signedData = await this.signer.sign(hash, this.createdDateDt);
+        data.signedData = await this.signer.sign(
+          hash,
+          this.createdDateDt,
+          tsaUrl,
+        );
 
         this.signer.close();
         this.signer = null;

@@ -297,20 +297,21 @@ export class Signer {
     }
 
     // full SIG
-    const timeSignature = new Uint8Array(buffer).toBase64();
+    const timeSignature = encodeBase64(new Uint8Array(buffer));
 
     // get certs as PEM
     const signedData = new SignedData({
       schema: tsResp.timeStampToken.content,
     });
 
-    const certs = (signedData.certificates ?? []).filter(
-      (c) => c instanceof Certificate,
-    );
-
     let timestampCert = "";
-    for (const cert of certs) {
-      timestampCert += this.certToPem(cert);
+
+    if (signedData.certificates) {
+      for (const cert of signedData.certificates) {
+        if (cert instanceof Certificate) {
+          timestampCert += this.certToPem(cert);
+        }
+      }
     }
 
     // verify timestamp range
@@ -337,7 +338,7 @@ export class Signer {
 
   private certToPem(cert: Certificate) {
     const derBytes = new Uint8Array(cert.toSchema().toBER(false));
-    const b64text = derBytes.toBase64();
+    const b64text = encodeBase64(derBytes);
     const lines = [];
     // break into 64-char lines for PEM
     for (let i = 0; i < b64text.length; i += 64) {

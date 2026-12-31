@@ -4,7 +4,7 @@
 
 import { ensureDefaultColl } from "../utils";
 
-import { loader, getDB } from "replaywebpage/src/electron-preload";
+import { loader, getDB } from "replaywebpage/src/electron/preload";
 
 const { ipcRenderer, contextBridge } = require("electron");
 

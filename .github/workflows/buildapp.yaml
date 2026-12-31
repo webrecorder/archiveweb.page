@@ -31,6 +31,9 @@ jobs:
             **/node_modules
           key: ${{ runner.os }}-${{ hashFiles('**/lockfiles') }}
 
+      - name: Yarn Lint
+        run: yarn run lint
+
       - name: Update Ruffle
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

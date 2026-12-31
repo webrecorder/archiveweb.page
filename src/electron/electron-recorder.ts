@@ -5,7 +5,7 @@ import { Recorder } from "../recorder";
 import path from "path";
 import fs from "fs";
 import mime from "mime-types";
-import { BrowserWindow, Debugger, type WebContents } from "electron";
+import { type BrowserWindow, type Debugger, type WebContents } from "electron";
 
 const DEBUG = false;
 

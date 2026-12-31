@@ -21,7 +21,7 @@ import {
   BEHAVIOR_PAUSED,
   BEHAVIOR_DONE,
 } from "./consts";
-import { getLocalOption } from "./localstorage";
+import { ArchivePrefs } from "./types";
 
 const encoder = new TextEncoder();
 
@@ -73,16 +73,10 @@ export type PageInfo = {
 };
 
 // ===========================================================================
-class Recorder {
-  archiveStorage = false;
-  archiveCookies = false;
-  archiveFlash = false;
-  archiveScreenshots = false;
-  archivePDF = false;
-  disableMSE = false;
-  disablePerf = false;
-
+abstract class Recorder {
   running = false;
+
+  prefs: ArchivePrefs = new ArchivePrefs();
 
   pageInfo: PageInfo;
 
@@ -185,19 +179,10 @@ class Recorder {
       redirect: "manual",
     };
 
-    this.initOpts();
+    void this.initOpts();
   }
 
-  async initOpts() {
-    this.archiveCookies = (await getLocalOption("archiveCookies")) === "1";
-    this.archiveStorage = (await getLocalOption("archiveStorage")) === "1";
-    this.archiveFlash = (await getLocalOption("archiveFlash")) === "1";
-    this.archiveScreenshots =
-      (await getLocalOption("archiveScreenshots")) === "1";
-    this.archivePDF = (await getLocalOption("archivePDF")) === "1";
-    this.disableMSE = (await getLocalOption("disableMSE")) === "1";
-    this.disablePerf = (await getLocalOption("disablePerf")) === "1";
-  }
+  abstract initOpts(): void;
 
   // @ts-expect-error - TS7006 - Parameter 'autorun' implicitly has an 'any' type.
   setAutoRunBehavior(autorun) {
@@ -231,9 +216,9 @@ class Recorder {
     });
 
     window.addEventListener("beforeunload", () => {});\n` +
-      (this.archiveFlash ? this.getFlashInjectScript() : "") +
-      (this.disableMSE ? DISABLE_MEDIASOURCE_SCRIPT : "") +
-      (this.disablePerf ? DISABLE_PERF_NHP : "")
+      (this.prefs.archiveFlash ? this.getFlashInjectScript() : "") +
+      (this.prefs.disableMSE ? DISABLE_MEDIASOURCE_SCRIPT : "") +
+      (this.prefs.disablePerf ? DISABLE_PERF_NHP : "")
     );
   }
 
@@ -957,18 +942,18 @@ class Recorder {
     return success;
   }
 
+  abstract printToPDF(): Promise<Uint8Array>;
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async savePDF(pageInfo: any) {
     // @ts-expect-error: ignore param
     await this.send("Emulation.setEmulatedMedia", { type: "screen" });
 
-    // @ts-expect-error: ignore param
-    const resp = await this.send("Page.printToPDF", { printBackground: true });
+    const payload = await this.printToPDF();
 
     // @ts-expect-error: ignore param
     await this.send("Emulation.setEmulatedMedia", { type: "" });
 
-    const payload = Buffer.from(resp.data, "base64");
     const mime = "application/pdf";
 
     const fullData = {
@@ -1008,7 +993,6 @@ class Recorder {
     const resp = await this.send("Page.captureScreenshot", { format: "png" });
 
     const payload = Buffer.from(resp.data, "base64");
-    const blob = new Blob([payload], { type: "image/png" });
 
     await this.send("Emulation.clearDeviceMetricsOverride");
 
@@ -1033,18 +1017,11 @@ class Recorder {
     const thumbWidth = 640;
     const thumbHeight = 360;
 
-    const bitmap = await self.createImageBitmap(blob, {
-      resizeWidth: thumbWidth,
-      resizeHeight: thumbHeight,
-    });
-
-    const canvas = new OffscreenCanvas(thumbWidth, thumbWidth);
-    const context = canvas.getContext("bitmaprenderer")!;
-    context.transferFromImageBitmap(bitmap);
-
-    const resizedBlob = await canvas.convertToBlob({ type: "image/png" });
-
-    const thumbPayload = new Uint8Array(await resizedBlob.arrayBuffer());
+    const thumbPayload = await this.resizeImage(
+      payload,
+      thumbWidth,
+      thumbHeight,
+    );
 
     const thumbData = {
       ...fullData,
@@ -1062,6 +1039,12 @@ class Recorder {
     // @ts-expect-error - TS2339 - Property '_doAddResource' does not exist on type 'Recorder'.
     await this._doAddResource(thumbData);
   }
+
+  abstract resizeImage(
+    payload: Buffer,
+    width: number,
+    height: number,
+  ): Promise<Uint8Array>;
 
   async getFullText(finishing = false) {
     if (!this.pageInfo?.url) {
@@ -1322,11 +1305,11 @@ class Recorder {
 
     const pageInfo = this.pageInfo;
 
-    if (this.archiveScreenshots) {
+    if (this.prefs.archiveScreenshots) {
       await this.saveScreenshot(pageInfo);
     }
 
-    if (this.archivePDF) {
+    if (this.prefs.archivePDF) {
       await this.savePDF(pageInfo);
     }
 
@@ -1507,7 +1490,7 @@ class Recorder {
       case "application/x-javascript": {
         const rw = getCustomRewriter(
           url,
-          ct === "text/html" && this.disableMSE,
+          ct === "text/html" && this.prefs.disableMSE,
         );
 
         if (rw) {
@@ -1515,7 +1498,7 @@ class Recorder {
           newString = rw.rewrite(string, { save: extraOpts });
         }
 
-        if (this.disableMSE) {
+        if (this.prefs.disableMSE) {
           extraOpts.disableMSE = 1;
         }
       }
@@ -1626,7 +1609,7 @@ class Recorder {
       const data = reqresp.toDBRecord(
         reqresp.payload,
         this.pageInfo,
-        this.archiveCookies,
+        this.prefs.archiveCookies,
       );
 
       // top-level URL is a non-GET request
@@ -1727,7 +1710,7 @@ class Recorder {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getStorage(sessions: any) {
     // check if recording storage is allowed
-    if (!this.archiveStorage) {
+    if (!this.prefs.archiveStorage) {
       return null;
     }
 
@@ -1789,7 +1772,7 @@ class Recorder {
       }
 
       reqresp.fillResponseRedirect(params);
-      data = reqresp.toDBRecord(null, this.pageInfo, this.archiveCookies);
+      data = reqresp.toDBRecord(null, this.pageInfo, this.prefs.archiveCookies);
     }
 
     reqresp.fillRequest(params);
@@ -1998,7 +1981,7 @@ class Recorder {
         // @ts-expect-error - TS2339 - Property 'payload' does not exist on type 'RequestResponseInfo'.
         reqresp.payload,
         request.pageInfo,
-        this.archiveCookies,
+        this.prefs.archiveCookies,
       );
 
       if (data) {
@@ -2137,7 +2120,7 @@ class Recorder {
           // @ts-expect-error - TS2571 - Object is of type 'unknown'. | TS2571 - Object is of type 'unknown'.
           reqresp.payload,
           pageInfo,
-          this.archiveCookies,
+          this.prefs.archiveCookies,
         );
 
         if (data) {

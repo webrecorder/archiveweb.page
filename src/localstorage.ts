@@ -1,23 +1,52 @@
-export function setLocalOption(name: string, value: string) {
-  // @ts-expect-error - TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'. | TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'.
-  if (globalThis.chrome?.storage) {
-    return new Promise((resolve) => {
-      const data: Record<string, string> = {};
-      data[name] = value;
-      // @ts-expect-error - TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'. | TS2794 - Expected 1 arguments, but got 0. Did you forget to include 'void' in your type argument to 'Promise'?
-      globalThis.chrome.storage.local.set(data, () => resolve());
+import { openDB, type IDBPDatabase } from "idb";
+import { ArchivePrefs } from "./types";
+
+// ===========================================================================
+export class KVStore<T = string> {
+  dbinit: Promise<IDBPDatabase>;
+  storename: string;
+
+  constructor(dbname: string, storename = "kv") {
+    this.storename = storename;
+    this.dbinit = openDB(dbname, 1, {
+      upgrade(db) {
+        db.createObjectStore(storename);
+      },
     });
   }
 
-  if (globalThis.localStorage) {
-    return Promise.resolve(localStorage.setItem(name, value));
+  async get(key: string): Promise<T | undefined> {
+    return (await this.dbinit).get(this.storename, key);
   }
 
-  return Promise.reject();
+  async set(key: string, value: T): Promise<void> {
+    (await this.dbinit).put(this.storename, value, key);
+  }
+
+  async del(key: string): Promise<void> {
+    return (await this.dbinit).delete(this.storename, key);
+  }
+
+  async clear(): Promise<void> {
+    return (await this.dbinit).clear(this.storename);
+  }
+}
+
+const localStore = new KVStore("localStore");
+
+// ===========================================================================
+export async function setLocalOption(name: string, value: string) {
+  await localStore.set(name, value);
 }
 
 // ===========================================================================
-export function getLocalOption(name: string): Promise<string | null> {
+export async function getLocalOption(name: string): Promise<string | null> {
+  // lookup in new store first
+  const res = await localStore.get(name);
+  if (res !== undefined) {
+    return res;
+  }
+
   // @ts-expect-error - TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'. | TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'.
   if (globalThis.chrome?.storage) {
     return new Promise<string>((resolve) => {
@@ -32,11 +61,13 @@ export function getLocalOption(name: string): Promise<string | null> {
     return Promise.resolve(localStorage.getItem(name));
   }
 
-  return Promise.reject(null);
+  return null;
 }
 
 // ===========================================================================
-export function removeLocalOption(name: string) {
+export async function removeLocalOption(name: string) {
+  await localStore.del(name);
+
   // @ts-expect-error - TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'. | TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'.
   if (globalThis.chrome?.storage) {
     return new Promise((resolve) => {
@@ -51,6 +82,18 @@ export function removeLocalOption(name: string) {
   if (globalThis.localStorage) {
     return Promise.resolve(localStorage.removeItem(name));
   }
+}
 
-  return Promise.reject();
+// ===========================================================================
+export async function loadArchivePrefs() {
+  const prefs = new ArchivePrefs();
+  prefs.archiveCookies = (await getLocalOption("archiveCookies")) === "1";
+  prefs.archiveStorage = (await getLocalOption("archiveStorage")) === "1";
+  prefs.archiveFlash = (await getLocalOption("archiveFlash")) === "1";
+  prefs.archiveScreenshots =
+    (await getLocalOption("archiveScreenshots")) === "1";
+  prefs.archivePDF = (await getLocalOption("archivePDF")) === "1";
+  prefs.disableMSE = (await getLocalOption("disableMSE")) === "1";
+  prefs.disablePerf = (await getLocalOption("disablePerf")) === "1";
+  return prefs;
 }

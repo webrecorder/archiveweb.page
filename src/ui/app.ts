@@ -29,7 +29,11 @@ import {
   Web3StorageAPI,
   // @ts-expect-error - TS7016 - Could not find a declaration file for module 'auto-js-ipfs'. '/Users/emma/Work/Webrecorder/archiveweb.page/node_modules/auto-js-ipfs/index.js' implicitly has an 'any' type.
 } from "auto-js-ipfs";
-import { getLocalOption, setLocalOption } from "../localstorage";
+import {
+  getLocalOption,
+  loadArchivePrefs,
+  setLocalOption,
+} from "../localstorage";
 import { type BtrixOpts } from "../types";
 
 const VERSION = __AWP_VERSION__;
@@ -1501,7 +1505,8 @@ class ArchiveWebApp extends ReplayWebApp {
       });
     } else if (window.archivewebpage?.record) {
       const startRec = !isPreview;
-      window.archivewebpage.record({ url, collId, startRec, autorun });
+      const prefs = await loadArchivePrefs();
+      window.archivewebpage.record({ url, collId, startRec, autorun, prefs });
     }
     return false;
   }

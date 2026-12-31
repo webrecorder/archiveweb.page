@@ -20,3 +20,13 @@ export type BtrixOpts = {
   orgName: string;
   client?: BtrixClient;
 };
+
+export class ArchivePrefs {
+  archiveStorage = false;
+  archiveCookies = false;
+  archiveFlash = false;
+  archiveScreenshots = false;
+  archivePDF = false;
+  disableMSE = false;
+  disablePerf = false;
+}

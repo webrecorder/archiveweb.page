@@ -1,7 +1,7 @@
 import { API, type SWCollections, tsToDate } from "@webrecorder/wabac/swlib";
 
 import { type DBCollection, Downloader, type Metadata } from "./downloader";
-import { Signer } from "./keystore";
+import { Signer } from "./signer";
 import { ipfsAdd, ipfsRemove, setAutoIPFSUrl } from "./ipfsutils";
 import { RecProxy } from "./recproxy";
 
@@ -46,7 +46,7 @@ class ExtAPI extends API {
   downloaderOpts() {
     const softwareString = this.softwareString;
 
-    const signer = new Signer(softwareString, { cacheSig: true });
+    const signer = new Signer(softwareString);
 
     return { softwareString, signer };
   }
@@ -382,11 +382,11 @@ class ExtAPI extends API {
 
   async getPublicKey() {
     const { signer } = this.downloaderOpts();
-    const keys = await signer.loadKeys();
-    if (!keys?.public) {
+    const keyPair = await signer.loadKeys();
+    if (!keyPair) {
       return {};
     } else {
-      return { publicKey: keys.public };
+      return { publicKey: await signer.exportPublicKey(keyPair) };
     }
   }
 }

@@ -18,7 +18,7 @@ import {
   type ResourceEntry,
   type ExtraOpts,
 } from "@webrecorder/wabac/swlib";
-import { type DataSignature, type Signer } from "./keystore";
+import { type DataSignature, type Signer } from "./signer";
 import { type ExtPageEntry } from "./recproxy";
 import { getLocalOption } from "../localstorage";
 

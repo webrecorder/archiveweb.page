@@ -1,6 +1,7 @@
 "use strict";
 
 import { BEHAVIOR_RUNNING } from "../consts";
+import { loadArchivePrefs } from "../localstorage";
 import { Recorder } from "../recorder";
 
 // ===========================================================================
@@ -94,6 +95,36 @@ class BrowserRecorder extends Recorder {
         }
       }
     };
+  }
+
+  override async initOpts() {
+    this.prefs = await loadArchivePrefs();
+  }
+
+  override async resizeImage(
+    payload: Buffer,
+    width: number,
+    height: number,
+  ): Promise<Uint8Array> {
+    const blob = new Blob([payload], { type: "image/png" });
+    const bitmap = await self.createImageBitmap(blob, {
+      resizeWidth: width,
+      resizeHeight: height,
+    });
+
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext("bitmaprenderer")!;
+    context.transferFromImageBitmap(bitmap);
+
+    const resizedBlob = await canvas.convertToBlob({ type: "image/png" });
+
+    return new Uint8Array(await resizedBlob.arrayBuffer());
+  }
+
+  override async printToPDF(): Promise<Uint8Array> {
+    // @ts-expect-error: ignore param
+    const resp = await this.send("Page.printToPDF", { printBackground: true });
+    return new Uint8Array(Buffer.from(resp.data, "base64"));
   }
 
   // @ts-expect-error - TS7006 - Parameter 'path' implicitly has an 'any' type.

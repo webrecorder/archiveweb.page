@@ -5,7 +5,13 @@ import { Recorder } from "../recorder";
 import path from "path";
 import fs from "fs";
 import mime from "mime-types";
-import { type BrowserWindow, type Debugger, type WebContents } from "electron";
+import {
+  nativeImage,
+  type BrowserWindow,
+  type Debugger,
+  type WebContents,
+} from "electron";
+import { type ArchivePrefs } from "../types";
 
 const DEBUG = false;
 
@@ -20,6 +26,7 @@ type ElectronRecorderInit = {
   popup: BrowserWindow | null;
   autorun: boolean;
   userAgent: string;
+  prefs: ArchivePrefs;
 };
 
 // ===========================================================================
@@ -48,6 +55,7 @@ class ElectronRecorder extends Recorder {
     popup,
     autorun,
     userAgent,
+    prefs,
   }: ElectronRecorderInit) {
     super();
     this.appWC = appWC;
@@ -66,6 +74,8 @@ class ElectronRecorder extends Recorder {
     this.flatMode = true;
 
     this.autorun = autorun;
+
+    this.prefs = prefs;
 
     this.defaultFetchOpts.headers = {
       "User-Agent": userAgent,
@@ -112,6 +122,30 @@ class ElectronRecorder extends Recorder {
         this.pageInfo.favIconUrl = favicons[0];
       }
     });
+  }
+
+  override async initOpts() {
+    // nop
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  override async resizeImage(
+    payload: Buffer,
+    width: number,
+    height: number,
+  ): Promise<Uint8Array> {
+    const image = nativeImage.createFromBuffer(payload);
+
+    const quality = "best";
+    const resized = image.resize({ width, height, quality });
+
+    return new Uint8Array(resized.toPNG());
+  }
+
+  override async printToPDF(): Promise<Uint8Array> {
+    return new Uint8Array(
+      await this.recWC.printToPDF({ printBackground: true }),
+    );
   }
 
   async shutdown() {

@@ -20,6 +20,7 @@ import {
 import path from "path";
 
 import { unusedFilenameSync } from "unused-filename";
+import { ArchivePrefs } from "../types";
 
 app.commandLine.appendSwitch("disable-features", "CrossOriginOpenerPolicy");
 
@@ -173,6 +174,7 @@ class ElectronRecorderApp extends ElectronReplayApp {
     collId = "",
     startRec = true,
     autorun = false,
+    prefs = new ArchivePrefs(),
   } = {}) {
     const recWindow = new BrowserWindow({
       width: this.screenSize.width,
@@ -187,7 +189,15 @@ class ElectronRecorderApp extends ElectronReplayApp {
     });
 
     recWindow.webContents.on("did-attach-webview", (event, contents) => {
-      this.initRecorder(recWindow, contents, url, collId, startRec, autorun);
+      this.initRecorder(
+        recWindow,
+        contents,
+        url,
+        collId,
+        startRec,
+        autorun,
+        prefs,
+      );
     });
 
     recWindow.loadURL(STATIC_PREFIX + "rec-window.html");
@@ -202,7 +212,7 @@ class ElectronRecorderApp extends ElectronReplayApp {
     collId: string,
     startRec: boolean,
     autorun: boolean,
-    //popupView = null,
+    prefs: ArchivePrefs,
   ) {
     const id = recWebContents.id;
 
@@ -215,6 +225,7 @@ class ElectronRecorderApp extends ElectronReplayApp {
       popup: null,
       staticPrefix: this.staticContentPath,
       userAgent: this.userAgent,
+      prefs,
     });
 
     recWindow.on("close", (event) => {
@@ -262,7 +273,12 @@ class ElectronRecorderApp extends ElectronReplayApp {
           action: "allow",
           outlivesOpener: true,
           createWindow: () => {
-            const win = this.createRecordWindow({ url, collId, startRec });
+            const win = this.createRecordWindow({
+              url,
+              collId,
+              startRec,
+              prefs,
+            });
             return win.webContents;
           },
         };

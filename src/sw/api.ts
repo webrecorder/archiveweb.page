@@ -1,7 +1,6 @@
 import { API, type SWCollections, tsToDate } from "@webrecorder/wabac/swlib";
 
 import { type DBCollection, Downloader, type Metadata } from "./downloader";
-import { Signer } from "./signer";
 import { ipfsAdd, ipfsRemove, setAutoIPFSUrl } from "./ipfsutils";
 import { RecProxy } from "./recproxy";
 
@@ -46,9 +45,7 @@ class ExtAPI extends API {
   downloaderOpts() {
     const softwareString = this.softwareString;
 
-    const signer = new Signer(softwareString);
-
-    return { softwareString, signer };
+    return { softwareString, sign: true };
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

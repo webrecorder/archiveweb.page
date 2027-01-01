@@ -18,7 +18,7 @@ import {
   type ResourceEntry,
   type ExtraOpts,
 } from "@webrecorder/wabac/swlib";
-import { type DataSignature, type Signer } from "./signer";
+import { type DataSignature, Signer } from "./signer";
 import { type ExtPageEntry } from "./recproxy";
 import { getLocalOption } from "../localstorage";
 
@@ -49,7 +49,7 @@ export type DownloaderOpts = {
   format: "wacz" | "warc" | "warc1.0";
   filename?: string;
   pageList?: string[];
-  signer?: Signer;
+  sign?: boolean;
   softwareString?: string;
   gzip?: boolean;
   uuidNamespace?: string;
@@ -231,7 +231,7 @@ class Downloader {
 
   filename: string;
 
-  signer: Signer | null;
+  sign: boolean;
 
   offset = 0;
   firstResources: ResourceEntry[] = [];
@@ -258,7 +258,7 @@ class Downloader {
     format = "wacz",
     filename,
     pageList,
-    signer,
+    sign,
     softwareString,
     gzip = true,
     uuidNamespace,
@@ -308,7 +308,7 @@ class Downloader {
     }
     this.filename = filename;
 
-    this.signer = signer || null;
+    this.sign = sign ?? false;
   }
 
   async download(sizeCallback: SizeCallback | null = null) {
@@ -741,20 +741,17 @@ class Downloader {
       hash,
     };
 
-    if (this.signer) {
+    if (this.sign) {
+      const signer = new Signer(this.softwareString);
+
       const tsaUrl = await getLocalOption("tsaUrl");
       try {
-        data.signedData = await this.signer.sign(
-          hash,
-          this.createdDateDt,
-          tsaUrl,
-        );
-
-        this.signer.close();
-        this.signer = null;
+        data.signedData = await signer.sign(hash, this.createdDateDt, tsaUrl);
       } catch (e) {
         // failed to sign
-        console.log(e);
+        console.warn(e);
+      } finally {
+        signer.close();
       }
     }
 

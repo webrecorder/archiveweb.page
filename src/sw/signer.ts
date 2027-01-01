@@ -44,7 +44,7 @@ export class Signer {
 
   close() {
     if (this.store) {
-      //this._store.close();
+      this.store.close();
     }
   }
 

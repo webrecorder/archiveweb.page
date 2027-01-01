@@ -30,6 +30,10 @@ export class KVStore<T = string> {
   async clear(): Promise<void> {
     return (await this.dbinit).clear(this.storename);
   }
+
+  async close(): Promise<void> {
+    return (await this.dbinit).close();
+  }
 }
 
 const localStore = new KVStore("localStore");

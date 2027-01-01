@@ -1,9 +1,5 @@
-import { openDB } from "idb/with-async-ittr";
-import {
-  fromByteArray as encodeBase64,
-  toByteArray as decodeBase64,
-} from "base64-js";
-import { type IDBPDatabase } from "idb";
+//import { deleteDB } from "idb";
+import { fromByteArray as encodeBase64 } from "base64-js";
 
 import { Integer } from "asn1js";
 import {
@@ -16,16 +12,7 @@ import {
   SignedData,
 } from "pkijs";
 
-type KeyPair = {
-  public: string;
-  private: string;
-};
-
-type IdSig = {
-  id: string;
-  sig?: string;
-  keys?: KeyPair;
-};
+import { KVStore } from "../localstorage";
 
 export type DataSignature = {
   hash: string;
@@ -41,98 +28,23 @@ export type DataSignature = {
   timestampCert?: string;
 };
 
-// ====================================================================
-export class KeyStore {
-  dbname: string;
-  mainStore: string;
-  key: string;
-  version: number;
-  _ready: Promise<void>;
-  db: IDBPDatabase | null = null;
-
-  constructor({
-    dbname = "_keystore",
-    mainStore = "store",
-    key = "id",
-    version = 1,
-  } = {}) {
-    this.dbname = dbname;
-    this.mainStore = mainStore;
-    this.key = key;
-    this.version = version;
-    this._ready = this.init();
-  }
-
-  async init() {
-    //let oldVersion = 0;
-
-    this.db = await openDB(this.dbname, this.version, {
-      upgrade: (db, oldV, _newV, _tx) => {
-        //oldVersion = oldV;
-        this._initDB(db, oldV);
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      blocking: (e: any) => {
-        if (!e || e.newVersion === null) {
-          this.close();
-        }
-      },
-    });
-  }
-
-  _initDB(db: IDBPDatabase, oldV: number /*, newV, tx*/) {
-    if (!oldV) {
-      db.createObjectStore(this.mainStore, { keyPath: this.key });
-    }
-  }
-
-  async listAll() {
-    await this._ready;
-    return await this.db!.getAll(this.mainStore);
-  }
-
-  async get(name: string) {
-    await this._ready;
-    return await this.db!.get(this.mainStore, name);
-  }
-
-  async delete(name: string) {
-    await this._ready;
-    return this.db!.delete(this.mainStore, name);
-  }
-
-  async put(value: IdSig) {
-    await this._ready;
-    return await this.db!.put(this.mainStore, value);
-  }
-
-  close() {
-    if (this.db) {
-      this.db.close();
-      this.db = null;
-    }
-  }
-}
-
 // must sign within 10 minutes of creation
 const STAMP_DURATION = 1000 * 60 * 10;
 
 // ====================================================================
 export class Signer {
   softwareString: string;
-  _store: KeyStore | null;
-  cacheSig: boolean;
+  private readonly store = new KVStore<CryptoKeyPair>("signkeypair");
 
-  constructor(softwareString: string, opts: { cacheSig?: boolean } = {}) {
-    this._store = new KeyStore();
+  constructor(softwareString: string) {
     this.softwareString = softwareString || "ArchiveWeb.page";
-    this.cacheSig = opts.cacheSig || false;
+
+    //deleteDB("_keystore").catch(() => console.log("Delete old db failed"));
   }
 
   close() {
-    if (this._store) {
-      this._store.close();
-      this._store = null;
+    if (this.store) {
+      this.store.close();
     }
   }
 
@@ -142,79 +54,44 @@ export class Signer {
     tsaUrl: string | null,
     stampDuration = STAMP_DURATION,
   ): Promise<DataSignature> {
-    let keyPair: CryptoKeyPair;
-    let keys = await this.loadKeys();
+    // Data Signing
 
-    const ecdsaImportParams = {
-      name: "ECDSA",
-      namedCurve: "P-384",
-    };
+    let keyPair = await this.loadKeys();
 
-    const extractable = true;
-    const usage = ["sign", "verify"] as KeyUsage[];
+    if (!keyPair) {
+      const ecdsaImportParams = {
+        name: "ECDSA",
+        namedCurve: "P-384",
+      };
 
-    const ecdsaSignParams = {
-      name: "ECDSA",
-      hash: "SHA-256",
-    };
+      const extractable = false;
+      const usage = ["sign", "verify"] as KeyUsage[];
 
-    if (!keys) {
       keyPair = await crypto.subtle.generateKey(
         ecdsaImportParams,
         extractable,
         usage,
       );
 
-      const privateKey = await crypto.subtle.exportKey(
-        "pkcs8",
-        keyPair.privateKey,
-      );
-      const publicKey = await crypto.subtle.exportKey(
-        "spki",
-        keyPair.publicKey,
-      );
-      keys = {
-        private: encodeBase64(new Uint8Array(privateKey)),
-        public: encodeBase64(new Uint8Array(publicKey)),
-      };
-
-      await this.saveKeys(keys);
-    } else {
-      const privateDecoded = decodeBase64(keys.private);
-      const publicDecoded = decodeBase64(keys.public);
-
-      const privateKey = await crypto.subtle.importKey(
-        "pkcs8",
-        privateDecoded,
-        ecdsaImportParams,
-        true,
-        ["sign"],
-      );
-      const publicKey = await crypto.subtle.importKey(
-        "spki",
-        publicDecoded,
-        ecdsaImportParams,
-        true,
-        ["verify"],
-      );
-      keyPair = { privateKey, publicKey };
+      await this.saveKeys(keyPair);
     }
 
-    let signature: string | null = this.cacheSig
-      ? await this.loadSig(string)
-      : null;
+    const ecdsaSignParams = {
+      name: "ECDSA",
+      hash: "SHA-384",
+    };
 
-    if (!signature) {
-      const data = new TextEncoder().encode(string);
-      const signatureBuff = await crypto.subtle.sign(
-        ecdsaSignParams,
-        keyPair.privateKey,
-        data,
-      );
-      signature = encodeBase64(new Uint8Array(signatureBuff));
-      await this.saveSig(string, signature);
-    }
+    const data = new TextEncoder().encode(string);
+    const signatureBuff = await crypto.subtle.sign(
+      ecdsaSignParams,
+      keyPair.privateKey,
+      data,
+    );
+    const signature = encodeBase64(new Uint8Array(signatureBuff));
 
+    const publicKey = await this.exportPublicKey(keyPair);
+
+    // TSA Signing
     let timeSignature = undefined;
     let timestampCert = undefined;
 
@@ -239,29 +116,28 @@ export class Signer {
       version: "0.1.0",
       software: this.softwareString,
       signature,
-      publicKey: keys.public,
+      publicKey,
       tsaUrl: tsaUrl ?? undefined,
       timeSignature,
       timestampCert,
     };
   }
 
-  async saveSig(id: string, sig: string) {
-    return await this._store!.put({ id, sig });
+  async exportPublicKey(keyPair: CryptoKeyPair) {
+    const publicKeyRaw = await crypto.subtle.exportKey(
+      "spki",
+      keyPair.publicKey,
+    );
+
+    return encodeBase64(new Uint8Array(publicKeyRaw));
   }
 
-  async loadSig(id: string): Promise<string> {
-    const res = await this._store!.get(id);
-    return res?.sig;
+  async saveKeys(keyPair: CryptoKeyPair) {
+    return await this.store.set("keypair", keyPair);
   }
 
-  async saveKeys(keys: KeyPair, id = "_userkey") {
-    return await this._store!.put({ id, keys });
-  }
-
-  async loadKeys(id = "_userkey"): Promise<KeyPair | null> {
-    const res = await this._store!.get(id);
-    return res?.keys;
+  async loadKeys(): Promise<CryptoKeyPair | undefined> {
+    return await this.store.get("keypair");
   }
 
   private async timestampSign(

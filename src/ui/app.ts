@@ -38,6 +38,8 @@ const DEFAULT_GATEWAY_URL = "https://w3s.link/ipfs/";
 
 const DEFAULT_BTRIX_URL = "https://app.browsertrix.com";
 
+const DEFAULT_TSA_URL = "http://timestamp.digicert.com";
+
 //============================================================================
 class ArchiveWebApp extends ReplayWebApp {
   showCollDrop: boolean;
@@ -54,7 +56,11 @@ class ArchiveWebApp extends ReplayWebApp {
   };
   btrixOpts: BtrixOpts | null;
   loadedCollId?: string | null;
+
+  showNew: string | null = null;
   showImport?: boolean;
+
+  recordUrl = "";
 
   archiveCookies: boolean | null = null;
   archiveStorage: boolean | null = null;
@@ -63,6 +69,10 @@ class ArchiveWebApp extends ReplayWebApp {
   archivePDF: boolean | null = null;
   disableMSE: boolean | null = null;
   disablePerf: boolean | null = null;
+
+  tsaUrl: string | null = null;
+
+  tsaRequired = false;
 
   showIpfsShareFailed = false;
 
@@ -146,6 +156,15 @@ class ArchiveWebApp extends ReplayWebApp {
     }
 
     this.archivePDF = (await getLocalOption("archivePDF")) === "1";
+
+    const tsaUrl = await getLocalOption("tsaUrl");
+    if (tsaUrl === null || tsaUrl === undefined) {
+      await setLocalOption("tsaUrl", DEFAULT_TSA_URL);
+      this.tsaUrl = DEFAULT_TSA_URL;
+    } else {
+      this.tsaUrl = tsaUrl;
+    }
+    this.tsaRequired = !!this.tsaUrl;
   }
 
   async doBtrixLogin() {
@@ -192,6 +211,8 @@ class ArchiveWebApp extends ReplayWebApp {
       settingsError: { type: String },
 
       showIpfsShareFailed: { type: Boolean },
+
+      tsaRequired: { type: Boolean },
     };
   }
 
@@ -491,10 +512,7 @@ class ArchiveWebApp extends ReplayWebApp {
               <button
                 class="button is-small no-pad-mobile"
                 title="New Archiving Session"
-                @click="${
-                  // @ts-expect-error - TS2339 - Property 'showNew' does not exist on type 'ArchiveWebApp'.
-                  () => (this.showNew = "show")
-                }"
+                @click="${() => (this.showNew = "show")}"
               >
                 <span class="icon">
                   <fa-icon .svg=${fasPlus}></fa-icon>
@@ -564,10 +582,7 @@ class ArchiveWebApp extends ReplayWebApp {
   render() {
     // @ts-expect-error - TS2551 - Property 'showStartRecord' does not exist on type 'ArchiveWebApp'. Did you mean 'onStartRecord'?
     return html` ${this.showStartRecord ? this.renderStartModal() : ""}
-    ${
-      // @ts-expect-error - TS2339 - Property 'showNew' does not exist on type 'ArchiveWebApp'.
-      this.showNew ? this.renderNewCollModal() : ""
-    }
+    ${this.showNew ? this.renderNewCollModal() : ""}
     ${this.showImport ? this.renderImportModal() : ""}
     ${
       // @ts-expect-error - TS2551 - Property 'showDownloadProgress' does not exist on type 'ArchiveWebApp'. Did you mean 'onDownloadProgress'? | TS2339 - Property 'download' does not exist on type 'ArchiveWebApp'.
@@ -652,10 +667,8 @@ class ArchiveWebApp extends ReplayWebApp {
           <input
             type="checkbox"
             ?checked="${this.autorun}"
-            @change="${
-              // @ts-expect-error - TS7006 - Parameter 'e' implicitly has an 'any' type.
-              (e) => (this.autorun = e.currentTarget.checked)
-            }"
+            @change="${(e: Event) =>
+              (this.autorun = (e.currentTarget as HTMLInputElement).checked)}"
           />
           Start With Autopilot
         </label>
@@ -673,10 +686,7 @@ class ArchiveWebApp extends ReplayWebApp {
               required
               name="url"
               id="url"
-              value="${
-                // @ts-expect-error - TS2339 - Property 'recordUrl' does not exist on type 'ArchiveWebApp'.
-                this.recordUrl
-              }"
+              value="${this.recordUrl}"
               placeholder="Enter a URL to Start Archiving"
             />
           </p>
@@ -709,10 +719,7 @@ class ArchiveWebApp extends ReplayWebApp {
 
   renderNewCollModal() {
     return html` <wr-modal
-      @modal-closed="${
-        // @ts-expect-error - TS2339 - Property 'showNew' does not exist on type 'ArchiveWebApp'.
-        () => (this.showNew = null)
-      }"
+      @modal-closed="${() => (this.showNew = null)}"
       title="New Archiving Session"
     >
       <form @submit="${this.onNewColl}" class="create-new">
@@ -730,14 +737,11 @@ class ArchiveWebApp extends ReplayWebApp {
           <div class="control">
             <button
               type="submit"
-              class="button is-hidden-mobile is-primary ${
-                // @ts-expect-error - TS2339 - Property 'showNew' does not exist on type 'ArchiveWebApp'.
-                this.showNew === "loading" ? "is-loading " : ""
-              }"
-              ?disabled="${
-                // @ts-expect-error - TS2339 - Property 'showNew' does not exist on type 'ArchiveWebApp'.
-                this.showNew === "loading"
-              }"
+              class="button is-hidden-mobile is-primary ${this.showNew ===
+              "loading"
+                ? "is-loading "
+                : ""}"
+              ?disabled="${this.showNew === "loading"}"
             >
               Create
             </button>
@@ -1046,6 +1050,11 @@ class ArchiveWebApp extends ReplayWebApp {
                 >Archiving Settings</a
               >
             </li>
+            <li class="${this.settingsTab === "identity" ? "is-active" : ""}">
+              <a @click=${() => (this.settingsTab = "identity")}
+                >Identity & Signing</a
+              >
+            </li>
             <li
               class="${this.settingsTab === "browsertrix" ? "is-active" : ""}"
             >
@@ -1225,6 +1234,7 @@ class ArchiveWebApp extends ReplayWebApp {
                   </div>
                 </fieldset>`
             : ""}
+          ${this.settingsTab === "identity" ? this.renderIdentityTab() : ""}
           ${this.settingsTab === "browsertrix"
             ? html`
                 <p class="is-size-6 mb-3">
@@ -1313,9 +1323,56 @@ class ArchiveWebApp extends ReplayWebApp {
     `;
   }
 
+  renderIdentityTab() {
+    return html` <p class="is-size-6 mb-3">
+        Configure identity and signing options when downloading WACZ files.
+      </p>
+      <fieldset>
+        <div class="field">
+          <input
+            name="idTSSign"
+            id="idTSSign"
+            class="checkbox is-small"
+            type="checkbox"
+            ?checked="${this.tsaRequired}"
+            @change="${(e: Event) =>
+              (this.tsaRequired = (
+                e.currentTarget as HTMLInputElement
+              ).checked)}"
+          /><span class="ml-1">Add Signed Timestamp to WACZ</span>
+        </div>
+        <div class="field has-addons">
+          <p class="control is-expanded">
+            TSA Url
+            <input
+              class="input is-small"
+              type="url"
+              ?disabled="${!this.tsaRequired}"
+              ?required="${this.tsaRequired}"
+              name="idTSAUrl"
+              id="idTSAUrl"
+              value="${this.tsaUrl || DEFAULT_TSA_URL}"
+            />
+          </p>
+        </div>
+        <div>
+          <p>
+            If provided, must be a valid
+            <a
+              href="https://en.wikipedia.org/wiki/Time_Stamping_Authority"
+              target="_blank"
+              >RFC 3161 Time Stamping Authority (TSA)</a
+            >
+            URL. The cryptographic hash of the WACZ data is sent to this TSA to
+            provided a signed timestamp on each WACZ download. No actual data is
+            shared with this URL.
+          </p>
+        </div>
+      </fieldset>`;
+  }
+
   // @ts-expect-error - TS7006 - Parameter 'event' implicitly has an 'any' type.
   async onNewColl(event) {
-    // @ts-expect-error - TS2339 - Property 'showNew' does not exist on type 'ArchiveWebApp'.
     this.showNew = "loading";
     event.preventDefault();
     // @ts-expect-error - TS2339 - Property 'renderRoot' does not exist on type 'ArchiveWebApp'.
@@ -1331,7 +1388,6 @@ class ArchiveWebApp extends ReplayWebApp {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (index as any).loadItems();
     }
-    // @ts-expect-error - TS2339 - Property 'showNew' does not exist on type 'ArchiveWebApp'.
     this.showNew = null;
   }
 
@@ -1363,11 +1419,11 @@ class ArchiveWebApp extends ReplayWebApp {
     ) {
       await setLocalOption(
         "index:sortKey",
-        localStorage.getItem("index:sortKey"),
+        localStorage.getItem("index:sortKey") ?? "",
       );
       await setLocalOption(
         "index:sortDesc",
-        localStorage.getItem("index:sortDesc"),
+        localStorage.getItem("index:sortDesc") ?? "",
       );
     }
   }
@@ -1395,7 +1451,6 @@ class ArchiveWebApp extends ReplayWebApp {
   // @ts-expect-error - TS7006 - Parameter 'event' implicitly has an 'any' type.
   onShowStart(event) {
     this._setCurrColl(event);
-    // @ts-expect-error - TS2339 - Property 'recordUrl' does not exist on type 'ArchiveWebApp'.
     this.recordUrl = event.detail.url || "https://example.com/";
     // @ts-expect-error - TS2551 - Property 'showStartRecord' does not exist on type 'ArchiveWebApp'. Did you mean 'onStartRecord'?
     this.showStartRecord = true;
@@ -1537,6 +1592,17 @@ class ArchiveWebApp extends ReplayWebApp {
         this.btrixOpts = null;
         localStorage.removeItem("btrixOpts");
       }
+    }
+
+    // Identity and Signing Settings
+    const idTSAUrl =
+      this.renderRoot.querySelector<HTMLInputElement>("#idTSAUrl");
+
+    if (this.tsaRequired) {
+      this.tsaUrl = idTSAUrl?.value ?? DEFAULT_TSA_URL;
+      await setLocalOption("tsaUrl", this.tsaUrl);
+    } else if (!this.tsaRequired) {
+      await setLocalOption("tsaUrl", "");
     }
 
     localStorage.setItem("settingsTab", this.settingsTab);

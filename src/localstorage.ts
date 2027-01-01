@@ -1,10 +1,8 @@
-// @ts-expect-error - TS7006 - Parameter 'name' implicitly has an 'any' type. | TS7006 - Parameter 'value' implicitly has an 'any' type.
-export function setLocalOption(name, value) {
+export function setLocalOption(name: string, value: string) {
   // @ts-expect-error - TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'. | TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'.
   if (globalThis.chrome?.storage) {
     return new Promise((resolve) => {
-      const data = {};
-      // @ts-expect-error - TS7053 - Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{}'.
+      const data: Record<string, string> = {};
       data[name] = value;
       // @ts-expect-error - TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'. | TS2794 - Expected 1 arguments, but got 0. Did you forget to include 'void' in your type argument to 'Promise'?
       globalThis.chrome.storage.local.set(data, () => resolve());
@@ -38,8 +36,7 @@ export function getLocalOption(name: string): Promise<string | null> {
 }
 
 // ===========================================================================
-// @ts-expect-error - TS7006 - Parameter 'name' implicitly has an 'any' type.
-export function removeLocalOption(name) {
+export function removeLocalOption(name: string) {
   // @ts-expect-error - TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'. | TS2339 - Property 'chrome' does not exist on type 'Window & typeof globalThis'.
   if (globalThis.chrome?.storage) {
     return new Promise((resolve) => {

@@ -1,7 +1,7 @@
 {
   "name": "@webrecorder/archivewebpage",
   "productName": "ArchiveWeb.page",
-  "version": "0.17.6",
+  "version": "0.18.0",
   "main": "index.js",
   "description": "Create Web Archives directly in your browser",
   "repository": {
@@ -72,6 +72,7 @@
   },
   "resolutions": {
     "node-abi": "^4.43.0",
+    "asn1js": "3.0.10",
     "bufferutil": "npm:noop2@npm:2.0.0",
     "utf-8-validate": "npm:noop2@npm:2.0.0"
   },

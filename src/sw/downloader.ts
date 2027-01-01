@@ -20,6 +20,7 @@ import {
 } from "@webrecorder/wabac/swlib";
 import { type DataSignature, type Signer } from "./keystore";
 import { type ExtPageEntry } from "./recproxy";
+import { getLocalOption } from "../localstorage";
 
 export type SizeCallback = (size: number) => void;
 
@@ -279,7 +280,8 @@ class Downloader {
 
     this.uuidNamespace = uuidNamespace || DEFAULT_UUID_NAMESPACE;
 
-    this.createdDateDt = new Date(coll.config.ctime!);
+    //this.createdDateDt = new Date(coll.config.ctime!);
+    this.createdDateDt = new Date();
     this.createdDate = this.createdDateDt.toISOString();
     this.modifiedDate = coll.config.metadata!.mtime
       ? new Date(coll.config.metadata!.mtime).toISOString()
@@ -740,8 +742,13 @@ class Downloader {
     };
 
     if (this.signer) {
+      const tsaUrl = await getLocalOption("tsaUrl");
       try {
-        data.signedData = await this.signer.sign(hash, this.createdDate);
+        data.signedData = await this.signer.sign(
+          hash,
+          this.createdDateDt,
+          tsaUrl,
+        );
 
         this.signer.close();
         this.signer = null;

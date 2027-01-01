@@ -5,6 +5,17 @@ import {
 } from "base64-js";
 import { type IDBPDatabase } from "idb";
 
+import { Integer } from "asn1js";
+import {
+  TimeStampReq,
+  MessageImprint,
+  TimeStampResp,
+  PKIStatus,
+  TSTInfo,
+  Certificate,
+  SignedData,
+} from "pkijs";
+
 type KeyPair = {
   public: string;
   private: string;
@@ -18,10 +29,16 @@ type IdSig = {
 
 export type DataSignature = {
   hash: string;
+  created: string;
+  version: string;
+  software: string;
   signature: string;
   publicKey: string;
-  created: string;
-  software: string;
+
+  // optional TSA keys
+  tsaUrl?: string;
+  timeSignature?: string;
+  timestampCert?: string;
 };
 
 // ====================================================================
@@ -97,6 +114,9 @@ export class KeyStore {
   }
 }
 
+// must sign within 10 minutes of creation
+const STAMP_DURATION = 1000 * 60 * 10;
+
 // ====================================================================
 export class Signer {
   softwareString: string;
@@ -116,7 +136,12 @@ export class Signer {
     }
   }
 
-  async sign(string: string, created: string): Promise<DataSignature> {
+  async sign(
+    string: string,
+    created: Date,
+    tsaUrl: string | null,
+    stampDuration = STAMP_DURATION,
+  ): Promise<DataSignature> {
     let keyPair: CryptoKeyPair;
     let keys = await this.loadKeys();
 
@@ -190,14 +215,34 @@ export class Signer {
       await this.saveSig(string, signature);
     }
 
-    //console.log("verify", await crypto.subtle.verify(ecdsaSignParams, keyPair.publicKey, signature, data));
+    let timeSignature = undefined;
+    let timestampCert = undefined;
 
+    if (tsaUrl) {
+      try {
+        ({ timeSignature, timestampCert } = await this.timestampSign(
+          tsaUrl,
+          signature,
+          created,
+          stampDuration,
+        ));
+      } catch (e) {
+        console.error("Error creating TSA sign", e);
+        tsaUrl = null;
+      }
+    }
+
+    // matching order in authsign
     return {
       hash: string,
+      created: created.toISOString(),
+      version: "0.1.0",
+      software: this.softwareString,
       signature,
       publicKey: keys.public,
-      created,
-      software: this.softwareString,
+      tsaUrl: tsaUrl ?? undefined,
+      timeSignature,
+      timestampCert,
     };
   }
 
@@ -217,5 +262,102 @@ export class Signer {
   async loadKeys(id = "_userkey"): Promise<KeyPair | null> {
     const res = await this._store!.get(id);
     return res?.keys;
+  }
+
+  private async timestampSign(
+    tsaUrl: string,
+    text: string,
+    created: Date,
+    duration: number,
+  ) {
+    const data = new TextEncoder().encode(text);
+
+    const nonce = crypto.getRandomValues(new Uint8Array(8));
+    nonce[0] &= 0x7f;
+
+    const request = new TimeStampReq({
+      version: 1,
+      messageImprint: await MessageImprint.create("SHA-256", data),
+      nonce: new Integer({ valueHex: nonce }),
+      certReq: true,
+    });
+
+    const response = await fetch(tsaUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/timestamp-query",
+      },
+      body: new Uint8Array(request.toSchema().toBER()),
+    });
+
+    if (!response.ok) {
+      throw new Error("Invalid TSA Response: " + response.status);
+    }
+
+    const buffer = await response.arrayBuffer();
+
+    const tsResp = TimeStampResp.fromBER(buffer);
+
+    // 1. Check that the TSA actually granted the timestamp (0 = granted, 1 = grantedWithMods)
+    const status = tsResp.status.status;
+    if (status !== PKIStatus.granted && status !== PKIStatus.grantedWithMods) {
+      throw new Error(`TSA rejected request with status: ${status}`);
+    }
+
+    if (!tsResp.timeStampToken) {
+      throw new Error("Response does not contain a timeStampToken");
+    }
+
+    // full SIG
+    const timeSignature = encodeBase64(new Uint8Array(buffer));
+
+    // get certs as PEM
+    const signedData = new SignedData({
+      schema: tsResp.timeStampToken.content,
+    });
+
+    let timestampCert = "";
+
+    if (signedData.certificates) {
+      for (const cert of signedData.certificates) {
+        if (cert instanceof Certificate) {
+          timestampCert += this.certToPem(cert);
+        }
+      }
+    }
+
+    // verify timestamp range
+    const tstInfoBuff = signedData.encapContentInfo.eContent!.getValue();
+    const tstInfo = TSTInfo.fromBER(tstInfoBuff);
+
+    const timestamp = tstInfo.genTime.getTime();
+    const createdTime = created.getTime() - 1000;
+    const endTime = createdTime + duration;
+
+    if (timestamp < createdTime || timestamp > endTime) {
+      throw new Error(
+        `Signed TS ${tstInfo.genTime.toISOString()} outside duration of ${created.toISOString()} to ${new Date(
+          endTime,
+        ).toISOString()}`,
+      );
+    }
+
+    return {
+      timeSignature,
+      timestampCert,
+    };
+  }
+
+  private certToPem(cert: Certificate) {
+    const derBytes = new Uint8Array(cert.toSchema().toBER(false));
+    const b64text = encodeBase64(derBytes);
+    const lines = [];
+    // break into 64-char lines for PEM
+    for (let i = 0; i < b64text.length; i += 64) {
+      lines.push(b64text.slice(i, i + 64));
+    }
+    return `-----BEGIN CERTIFICATE-----\n${lines.join(
+      "\n",
+    )}\n-----END CERTIFICATE-----`;
   }
 }

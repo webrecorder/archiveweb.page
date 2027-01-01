@@ -3,6 +3,7 @@ import { API, type SWCollections, tsToDate } from "@webrecorder/wabac/swlib";
 import { type DBCollection, Downloader, type Metadata } from "./downloader";
 import { ipfsAdd, ipfsRemove, setAutoIPFSUrl } from "./ipfsutils";
 import { RecProxy } from "./recproxy";
+import { Signer } from "./signer";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RouteMatch = Record<string, any>;
@@ -378,7 +379,7 @@ class ExtAPI extends API {
   }
 
   async getPublicKey() {
-    const { signer } = this.downloaderOpts();
+    const signer = new Signer(this.softwareString);
     const keyPair = await signer.loadKeys();
     if (!keyPair) {
       return {};

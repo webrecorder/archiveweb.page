@@ -40,6 +40,7 @@ class ExtAPI extends API {
       ipfsRemove: ["c/:coll/ipfs", "DELETE"],
       ipfsDaemonUrl: ["ipfs/daemonUrl", "POST"],
       publicKey: "publicKey",
+      testTSA: "testTSA",
     };
   }
 
@@ -72,6 +73,9 @@ class ExtAPI extends API {
 
       case "publicKey":
         return await this.getPublicKey();
+
+      case "testTSA":
+        return await this.testTSAUrl(params["_query"].get("url"));
 
       case "ipfsAdd":
         //return await this.startIpfsAdd(event, request, params.coll);
@@ -385,6 +389,20 @@ class ExtAPI extends API {
       return {};
     } else {
       return { publicKey: await signer.exportPublicKey(keyPair) };
+    }
+  }
+
+  async testTSAUrl(tsaUrl: string) {
+    const signer = new Signer(this.softwareString);
+    try {
+      const { timeSignature } = await signer.timestampSign(
+        tsaUrl,
+        "test",
+        new Date(),
+      );
+      return { sig: timeSignature };
+    } catch (e) {
+      return { error: (e as Error).toString() };
     }
   }
 }

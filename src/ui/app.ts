@@ -75,6 +75,7 @@ class ArchiveWebApp extends ReplayWebApp {
   disablePerf: boolean | null = null;
 
   tsaUrl: string | null = null;
+  tsaError: string | null = null;
 
   tsaRequired = false;
 
@@ -169,6 +170,11 @@ class ArchiveWebApp extends ReplayWebApp {
       this.tsaUrl = tsaUrl;
     }
     this.tsaRequired = !!this.tsaUrl;
+    this.tsaError = "";
+
+    if (IS_APP) {
+      await setLocalOption("corsProxy", __CORS_PROXY__);
+    }
   }
 
   async doBtrixLogin() {
@@ -217,6 +223,7 @@ class ArchiveWebApp extends ReplayWebApp {
       showIpfsShareFailed: { type: Boolean },
 
       tsaRequired: { type: Boolean },
+      tsaError: { type: String },
     };
   }
 
@@ -1348,6 +1355,9 @@ class ArchiveWebApp extends ReplayWebApp {
         <div class="field has-addons">
           <p class="control is-expanded">
             TSA Url
+            <i class="is-size-7 has-text-danger is-pulled-right"
+              >${this.tsaError}</i
+            >
             <input
               class="input is-small"
               type="url"
@@ -1356,6 +1366,8 @@ class ArchiveWebApp extends ReplayWebApp {
               name="idTSAUrl"
               id="idTSAUrl"
               value="${this.tsaUrl || DEFAULT_TSA_URL}"
+              @blur="${(e: Event) =>
+                this.testTSA(e.currentTarget as HTMLInputElement)}"
             />
           </p>
         </div>
@@ -1373,6 +1385,21 @@ class ArchiveWebApp extends ReplayWebApp {
           </p>
         </div>
       </fieldset>`;
+  }
+
+  async testTSA(input: HTMLInputElement) {
+    const value = input.value;
+    const query = new URLSearchParams({ url: value }).toString();
+    const res = await fetch(`${apiPrefix}/testTSA?${query}`);
+    const json = await res.json();
+    if (!json.sig || json.error) {
+      this.tsaError = "Not a Valid TSA Url";
+
+      console.log(json.error);
+    } else {
+      this.tsaError = "";
+    }
+    input.setCustomValidity(this.tsaError);
   }
 
   // @ts-expect-error - TS7006 - Parameter 'event' implicitly has an 'any' type.
@@ -1603,11 +1630,15 @@ class ArchiveWebApp extends ReplayWebApp {
     const idTSAUrl =
       this.renderRoot.querySelector<HTMLInputElement>("#idTSAUrl");
 
-    if (this.tsaRequired) {
+    if (this.tsaRequired && !this.tsaError) {
       this.tsaUrl = idTSAUrl?.value ?? DEFAULT_TSA_URL;
       await setLocalOption("tsaUrl", this.tsaUrl);
     } else if (!this.tsaRequired) {
       await setLocalOption("tsaUrl", "");
+    }
+
+    if (idTSAUrl) {
+      this.testTSA(idTSAUrl);
     }
 
     localStorage.setItem("settingsTab", this.settingsTab);

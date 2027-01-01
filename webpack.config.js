@@ -23,6 +23,7 @@ const defaultDefines = {
   __WARCIO_VERSION__: JSON.stringify(WARCIO_PACKAGE.version),
   __SW_NAME__: JSON.stringify("sw.js"),
   __WEB3_STORAGE_TOKEN__: JSON.stringify(""),
+  __CORS_PROXY__: JSON.stringify("http://localhost:5472/proxy/"),
 };
 
 const DIST_EXT = path.join(__dirname, "dist", "ext");

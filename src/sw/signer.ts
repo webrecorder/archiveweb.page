@@ -12,7 +12,7 @@ import {
   SignedData,
 } from "pkijs";
 
-import { KVStore } from "../localstorage";
+import { getLocalOption, KVStore } from "../localstorage";
 
 export type DataSignature = {
   hash: string;
@@ -140,11 +140,11 @@ export class Signer {
     return await this.store.get("keypair");
   }
 
-  private async timestampSign(
+  async timestampSign(
     tsaUrl: string,
     text: string,
     created: Date,
-    duration: number,
+    duration = STAMP_DURATION,
   ) {
     const data = new TextEncoder().encode(text);
 
@@ -158,7 +158,10 @@ export class Signer {
       certReq: true,
     });
 
-    const response = await fetch(tsaUrl, {
+    const corsProxy = await getLocalOption("corsProxy");
+    const url = (corsProxy ?? "") + tsaUrl;
+
+    const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/timestamp-query",

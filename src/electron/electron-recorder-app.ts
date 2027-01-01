@@ -9,6 +9,7 @@ import {
   type HandlerDetails,
   type WindowOpenHandlerResponse,
   type WebContents,
+  net,
 } from "electron";
 import { ElectronRecorder } from "./electron-recorder";
 
@@ -25,7 +26,7 @@ import { ArchivePrefs } from "../types";
 app.commandLine.appendSwitch("disable-features", "CrossOriginOpenerPolicy");
 
 // ===========================================================================
-class ElectronRecorderApp extends ElectronReplayApp {
+export class ElectronRecorderApp extends ElectronReplayApp {
   userAgent = "";
   recorders = new Map<number, ElectronRecorder>();
 
@@ -315,6 +316,30 @@ class ElectronRecorderApp extends ElectronReplayApp {
       console.warn("Load Failed", e);
     }
   }
-}
 
-export { ElectronRecorderApp };
+  async proxyLive(request: Request): Promise<Response> {
+    const { method } = request;
+    let { url } = request;
+    const PROXY_URL = __CORS_PROXY__;
+
+    if (url.startsWith(PROXY_URL)) {
+      url = url.slice(PROXY_URL.length);
+      request = new Request(url, request);
+    }
+
+    let response;
+
+    try {
+      response = await net.fetch(request, {
+        bypassCustomProtocolHandlers: true,
+      });
+    } catch (e) {
+      console.warn("fetch failed for: " + url, e);
+      return new Response("", { status: 502 });
+    }
+    const data = method === "HEAD" ? null : response.body;
+    const status = response.status;
+
+    return new Response(data, { status, headers: response.headers });
+  }
+}
